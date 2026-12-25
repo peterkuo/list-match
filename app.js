@@ -1,0 +1,665 @@
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'list-match.language';
+const STATE_KEY = 'list-match.state.v1';
+const PUBLIC_URL = 'https://peterkuo.github.io/list-match/';
+const VERSION_SUFFIX = ' · Beta';
+const VALID_MODES = new Set(['smart', 'name', 'phone3', 'acct5', 'exact']);
+const VALID_TABS = new Set(['onlyA', 'both', 'onlyB', 'dupes']);
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const listA = el('listA');
+const listB = el('listB');
+const colAWrap = el('colAWrap');
+const colBWrap = el('colBWrap');
+const colA = el('colA');
+const colB = el('colB');
+const ignoreKeywords = el('ignoreKeywords');
+const resultFilter = el('resultFilter');
+const msgPrefix = el('msgPrefix');
+const resultList = el('resultList');
+const resultEmpty = el('resultEmpty');
+const toastEl = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+
+const optEls = {
+  stripSerial: el('optSerial'),
+  stripEmojiPunct: el('optEmoji'),
+  fullwidth: el('optFullwidth'),
+  normalizePhone: el('optPhone'),
+  stripNotes: el('optNotes'),
+  stripParens: el('optParens')
+};
+
+const modeButtons = {
+  smart: el('modeSmart'),
+  name: el('modeName'),
+  phone3: el('modePhone3'),
+  acct5: el('modeAcct5'),
+  exact: el('modeExact')
+};
+
+const tabButtons = {
+  onlyA: el('tabOnlyA'),
+  both: el('tabBoth'),
+  onlyB: el('tabOnlyB'),
+  dupes: el('tabDupes')
+};
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+let state = {
+  rawA: '',
+  rawB: '',
+  mode: 'smart',
+  tab: 'onlyA',
+  stripSerial: true,
+  stripEmojiPunct: true,
+  fullwidth: true,
+  normalizePhone: true,
+  stripNotes: true,
+  stripParens: false,
+  ignoreKeywords: '',
+  colA: 'auto',
+  colB: 'auto',
+  customPrefixes: {}
+};
+
+let lastResult = null;
+let toastTimer = null;
+let undoSnapshot = null;
+let computeTimer = null;
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t() {
+  return messages[currentLang()] || messages.en;
+}
+
+function fmt(template, vars) {
+  return String(template || '').replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+    if (typeof parsed.rawA === 'string') state.rawA = parsed.rawA.slice(0, 200000);
+    if (typeof parsed.rawB === 'string') state.rawB = parsed.rawB.slice(0, 200000);
+    if (VALID_MODES.has(parsed.mode)) state.mode = parsed.mode;
+    if (VALID_TABS.has(parsed.tab)) state.tab = parsed.tab;
+    for (const k of Object.keys(optEls)) {
+      if (typeof parsed[k] === 'boolean') state[k] = parsed[k];
+    }
+    if (typeof parsed.ignoreKeywords === 'string') state.ignoreKeywords = parsed.ignoreKeywords.slice(0, 400);
+    if (parsed.colA === 'auto' || /^\d+$/.test(String(parsed.colA))) state.colA = String(parsed.colA);
+    if (parsed.colB === 'auto' || /^\d+$/.test(String(parsed.colB))) state.colB = String(parsed.colB);
+    if (parsed.customPrefixes && typeof parsed.customPrefixes === 'object' && !Array.isArray(parsed.customPrefixes)) {
+      for (const tab of VALID_TABS) {
+        if (typeof parsed.customPrefixes[tab] === 'string') {
+          state.customPrefixes[tab] = parsed.customPrefixes[tab].slice(0, 300);
+        }
+      }
+    }
+  } catch {
+    // Ignore corrupted storage and proceed with clean defaults.
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch {
+    // Storage quota or privacy mode must never block the tool.
+  }
+}
+
+function showVersionBadge() {
+  el('version').textContent = RELEASE + VERSION_SUFFIX;
+  const activeVer = el('activeVersion');
+  if (activeVer) activeVer.textContent = RELEASE + VERSION_SUFFIX;
+}
+
+function showToast(message, undoData = null) {
+  clearTimeout(toastTimer);
+  toastText.textContent = message;
+  undoSnapshot = undoData;
+  toastUndo.hidden = !undoData;
+  toastEl.hidden = false;
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+    undoSnapshot = null;
+  }, undoData ? 5000 : 1850);
+}
+
+async function copyText(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    area.style.insetInlineStart = '-9999px';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function syncColumnSelect(selectEl, wrapEl, tableInfo, currentVal) {
+  const words = t();
+  if (!tableInfo || tableInfo.columns < 2) {
+    wrapEl.hidden = true;
+    return 'auto';
+  }
+  wrapEl.hidden = false;
+  const desiredCount = tableInfo.columns;
+  const expectedKey = currentLang() + ':' + desiredCount;
+  if (selectEl.dataset.key !== expectedKey) {
+    selectEl.replaceChildren();
+    selectEl.add(new Option(words.colAuto, 'auto'));
+    for (let i = 0; i < desiredCount; i++) {
+      const label = currentLang().startsWith('zh')
+        ? `${words.colPrefix} ${i + 1} 欄`
+        : `${words.colPrefix} ${i + 1}`;
+      selectEl.add(new Option(label, String(i)));
+    }
+    selectEl.dataset.key = expectedKey;
+  }
+  const safeVal = currentVal === 'auto' || Number(currentVal) < desiredCount ? currentVal : 'auto';
+  selectEl.value = safeVal;
+  return safeVal;
+}
+
+function defaultPrefixFor(tab) {
+  const words = t();
+  if (tab === 'both') return words.prefixBoth;
+  if (tab === 'onlyB') return words.prefixOnlyB;
+  if (tab === 'dupes') return words.prefixDupes;
+  return words.prefixOnlyA;
+}
+
+function activePrefix() {
+  const custom = state.customPrefixes[state.tab];
+  return typeof custom === 'string' ? custom : defaultPrefixFor(state.tab);
+}
+
+function syncControlsFromState() {
+  listA.value = state.rawA;
+  listB.value = state.rawB;
+  ignoreKeywords.value = state.ignoreKeywords;
+  for (const [key, box] of Object.entries(optEls)) {
+    box.checked = Boolean(state[key]);
+  }
+  for (const [mode, btn] of Object.entries(modeButtons)) {
+    const active = mode === state.mode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-checked', String(active));
+  }
+  for (const [tab, btn] of Object.entries(tabButtons)) {
+    const active = tab === state.tab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  msgPrefix.value = activePrefix();
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length;
+  el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
+}
+
+function matchTypeLabel(type) {
+  const words = t();
+  if (type === 'phone') return words.matchPhone;
+  if (type === 'name') return words.matchName;
+  if (type === 'acct5') return words.matchAcct5;
+  if (type === 'phone3') return words.matchPhone3;
+  return words.matchExact;
+}
+
+function filterQuery() {
+  return toHalfwidth(resultFilter.value || '').trim().toLowerCase();
+}
+
+function filteredView() {
+  if (!lastResult) return null;
+  const q = filterQuery();
+  const matchesSingle = item => !q ||
+    toHalfwidth(item.raw + ' ' + item.display + ' ' + item.name + ' ' + item.phone + ' ' + item.phone3 + ' ' + item.acct5)
+      .toLowerCase().includes(q);
+  const matchesPair = p => !q || matchesSingle(p.a) || matchesSingle(p.b);
+  const matchesGroup = g => !q || g.items.some(matchesSingle) || toHalfwidth(g.label + ' ' + g.key).toLowerCase().includes(q);
+
+  return {
+    onlyA: lastResult.onlyA.filter(matchesSingle),
+    both: lastResult.both.filter(matchesPair),
+    onlyB: lastResult.onlyB.filter(matchesSingle),
+    dupesA: lastResult.dupesA.filter(matchesGroup),
+    dupesB: lastResult.dupesB.filter(matchesGroup)
+  };
+}
+
+function makeChip(text, cls) {
+  const span = document.createElement('span');
+  span.className = 'chip ' + cls;
+  span.textContent = text;
+  return span;
+}
+
+function makeRow(indexText, titleText, subText, chips) {
+  const li = document.createElement('li');
+  li.className = 'result-row';
+  const idx = document.createElement('span');
+  idx.className = 'row-idx';
+  idx.textContent = indexText;
+  const main = document.createElement('div');
+  main.className = 'row-main';
+  const title = document.createElement('div');
+  title.className = 'row-title';
+  title.textContent = titleText;
+  main.append(title);
+  if (subText) {
+    const sub = document.createElement('div');
+    sub.className = 'row-sub';
+    sub.textContent = subText;
+    main.append(sub);
+  }
+  const chipBox = document.createElement('div');
+  chipBox.className = 'row-chips';
+  for (const c of chips) chipBox.append(c);
+  li.append(idx, main, chipBox);
+  return li;
+}
+
+function renderResults() {
+  if (!lastResult) return;
+  const words = t();
+  const s = lastResult.stats;
+  el('countA').textContent = fmt(words.countPill, { n: s.totalA });
+  el('countB').textContent = fmt(words.countPill, { n: s.totalB });
+  el('numOnlyA').textContent = String(s.onlyA);
+  el('numBoth').textContent = String(s.both);
+  el('numOnlyB').textContent = String(s.onlyB);
+  el('numDupes').textContent = String(s.dupeTotal);
+  el('clearA').disabled = !state.rawA.length;
+  el('clearB').disabled = !state.rawB.length;
+  el('clearAll').disabled = !state.rawA.length && !state.rawB.length;
+  el('swapLists').disabled = !state.rawA.length && !state.rawB.length;
+  el('exportCsv').disabled = s.totalA === 0 && s.totalB === 0;
+
+  const copyKey = state.tab === 'both' ? 'copyLineBoth'
+    : state.tab === 'onlyB' ? 'copyLineOnlyB'
+    : state.tab === 'dupes' ? 'copyLineDupes'
+    : 'copyLineOnlyA';
+  el('copyLineLabel').textContent = words[copyKey];
+
+  const view = filteredView();
+  const frag = document.createDocumentFragment();
+  const q = filterQuery();
+  let emptyMsg = '';
+
+  if (s.totalA === 0 && s.totalB === 0) {
+    emptyMsg = words.emptyNoData;
+  } else if (state.tab === 'onlyA') {
+    view.onlyA.forEach((item, i) => {
+      const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
+      if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
+      if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
+      const sub = item.raw !== item.display ? item.raw : '';
+      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+    });
+    if (!view.onlyA.length) emptyMsg = q && s.onlyA > 0 ? words.emptyFiltered : words.emptyOnlyA;
+  } else if (state.tab === 'both') {
+    view.both.forEach((pair, i) => {
+      const label = pair.a.name || pair.a.display;
+      const sub = `A: ${pair.a.raw}  ↔  B: ${pair.b.raw}`;
+      const matchBadge = matchTypeLabel(pair.matchType) + (pair.matchKey && pair.matchType !== 'name' ? ` ${pair.matchKey}` : '');
+      const chips = [
+        makeChip(matchBadge, 'chip-match'),
+        makeChip(`A#${pair.a.lineNo} · B#${pair.b.lineNo}`, 'chip-line')
+      ];
+      frag.append(makeRow(String(i + 1), label, sub, chips));
+    });
+    if (!view.both.length) emptyMsg = q && s.both > 0 ? words.emptyFiltered : words.emptyBoth;
+  } else if (state.tab === 'onlyB') {
+    view.onlyB.forEach((item, i) => {
+      const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
+      if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
+      if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
+      const sub = item.raw !== item.display ? item.raw : '';
+      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+    });
+    if (!view.onlyB.length) emptyMsg = q && s.onlyB > 0 ? words.emptyFiltered : words.emptyOnlyB;
+  } else {
+    const appendGroup = (title, groups) => {
+      if (!groups.length) return;
+      const head = document.createElement('li');
+      head.className = 'result-group-head';
+      head.textContent = title;
+      frag.append(head);
+      groups.forEach((g, i) => {
+        const sub = g.items.map(x => `${fmt(words.lineTag, { n: x.lineNo })}: ${x.raw}`).join(' / ');
+        const chips = [
+          makeChip(`×${g.count}`, 'chip-warn'),
+          makeChip(fmt(words.linesTag, { s: g.lineNos.join(', ') }), 'chip-line')
+        ];
+        frag.append(makeRow(String(i + 1), g.label, sub, chips));
+      });
+    };
+    appendGroup(words.dupeGroupA, view.dupesA);
+    appendGroup(words.dupeGroupB, view.dupesB);
+    if (!view.dupesA.length && !view.dupesB.length) {
+      emptyMsg = q && s.dupeTotal > 0 ? words.emptyFiltered : words.emptyDupes;
+    }
+  }
+
+  resultList.replaceChildren(frag);
+  resultEmpty.textContent = emptyMsg;
+  resultEmpty.hidden = !emptyMsg;
+  el('invariantNote').textContent = fmt(words.invariantText, {
+    a: s.totalA, b: s.totalB, m: s.both, oa: s.onlyA, ob: s.onlyB
+  });
+}
+
+function recompute(persist = true) {
+  const safeColA = state.colA;
+  const safeColB = state.colB;
+  lastResult = reconcileLists(state.rawA, state.rawB, {
+    mode: state.mode,
+    stripSerial: state.stripSerial,
+    stripEmojiPunct: state.stripEmojiPunct,
+    fullwidth: state.fullwidth,
+    normalizePhone: state.normalizePhone,
+    stripNotes: state.stripNotes,
+    stripParens: state.stripParens,
+    ignoreKeywords: state.ignoreKeywords,
+    colA: safeColA,
+    colB: safeColB
+  });
+  const nextColA = syncColumnSelect(colA, colAWrap, lastResult.tableA, safeColA);
+  const nextColB = syncColumnSelect(colB, colBWrap, lastResult.tableB, safeColB);
+  if (nextColA !== safeColA || nextColB !== safeColB) {
+    state.colA = nextColA;
+    state.colB = nextColB;
+    lastResult = reconcileLists(state.rawA, state.rawB, { ...state });
+  }
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length;
+  el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
+  renderResults();
+  if (persist) saveState();
+}
+
+function scheduleRecompute() {
+  clearTimeout(computeTimer);
+  computeTimer = setTimeout(() => recompute(true), 25);
+}
+
+function translate() {
+  const code = currentLang();
+  const words = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = code === 'zh-TW' ? '名單對帳器 · List Match' : `${words.appTitle} · List Match`;
+  language.options[0].textContent = words.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', words[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (words[key]) node.textContent = words[key];
+  }
+  for (const node of document.querySelectorAll('[data-placeholder]')) {
+    const key = node.dataset.placeholder;
+    if (words[key]) node.placeholder = words[key];
+  }
+  ignoreKeywords.placeholder = words.ignorePlaceholder;
+  msgPrefix.value = activePrefix();
+  showVersionBadge();
+  recompute(false);
+}
+
+// Language selector setup
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// Help dialog & Share
+el('help').onclick = () => {
+  showVersionBadge();
+  dialog.showModal();
+};
+el('shareLink').onclick = async () => {
+  const ok = await copyText(PUBLIC_URL);
+  showToast(ok ? t().toastShareCopied : PUBLIC_URL);
+};
+el('versions')?.addEventListener('toggle', showVersionBadge);
+
+// Inputs
+listA.addEventListener('input', () => {
+  state.rawA = listA.value;
+  scheduleRecompute();
+});
+listB.addEventListener('input', () => {
+  state.rawB = listB.value;
+  scheduleRecompute();
+});
+colA.onchange = () => { state.colA = colA.value; recompute(true); };
+colB.onchange = () => { state.colB = colB.value; recompute(true); };
+ignoreKeywords.addEventListener('input', () => {
+  state.ignoreKeywords = ignoreKeywords.value;
+  scheduleRecompute();
+});
+resultFilter.addEventListener('input', () => renderResults());
+
+// Clean checkboxes
+for (const [key, box] of Object.entries(optEls)) {
+  box.onchange = () => {
+    state[key] = box.checked;
+    recompute(true);
+  };
+}
+
+// Match mode segmented buttons
+for (const [mode, btn] of Object.entries(modeButtons)) {
+  btn.onclick = () => {
+    if (state.mode === mode) return;
+    state.mode = mode;
+    syncControlsFromState();
+    recompute(true);
+  };
+}
+
+// Tabs
+for (const [tab, btn] of Object.entries(tabButtons)) {
+  btn.onclick = () => {
+    if (state.tab === tab) return;
+    state.tab = tab;
+    syncControlsFromState();
+    renderResults();
+    saveState();
+  };
+}
+
+// Message prefix customization
+msgPrefix.addEventListener('input', () => {
+  state.customPrefixes[state.tab] = msgPrefix.value;
+  saveState();
+});
+
+// Sample / Swap / Clear + Undo
+el('loadSample').onclick = () => {
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  state.rawA = SAMPLE_LIST_A;
+  state.rawB = SAMPLE_LIST_B;
+  state.mode = 'smart';
+  state.colA = 'auto';
+  state.colB = 'auto';
+  state.tab = 'onlyA';
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastSampleLoaded, prev.rawA || prev.rawB ? prev : null);
+};
+
+el('swapLists').onclick = () => {
+  if (!state.rawA && !state.rawB) return;
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  [state.rawA, state.rawB] = [state.rawB, state.rawA];
+  [state.colA, state.colB] = [state.colB, state.colA];
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastSwapped, prev);
+};
+
+el('clearA').onclick = () => {
+  if (!state.rawA) return;
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  state.rawA = '';
+  state.colA = 'auto';
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastClearedA, prev);
+};
+
+el('clearB').onclick = () => {
+  if (!state.rawB) return;
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  state.rawB = '';
+  state.colB = 'auto';
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastClearedB, prev);
+};
+
+el('clearAll').onclick = () => {
+  if (!state.rawA && !state.rawB) return;
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  state.rawA = '';
+  state.rawB = '';
+  state.colA = 'auto';
+  state.colB = 'auto';
+  resultFilter.value = '';
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastCleared, prev);
+};
+
+toastUndo.onclick = () => {
+  if (!undoSnapshot) return;
+  state.rawA = undoSnapshot.rawA;
+  state.rawB = undoSnapshot.rawB;
+  state.colA = undoSnapshot.colA;
+  state.colB = undoSnapshot.colB;
+  undoSnapshot = null;
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastRestored);
+};
+
+// Copy LINE formatted message
+el('copyLineMsg').onclick = async () => {
+  const view = filteredView();
+  if (!view) return;
+  const words = t();
+  const payload = state.tab === 'dupes'
+    ? { dupesA: view.dupesA, dupesB: view.dupesB }
+    : view[state.tab];
+  const empty = state.tab === 'dupes'
+    ? (!view.dupesA.length && !view.dupesB.length)
+    : !payload.length;
+  if (empty) return showToast(words.toastNothingCopy);
+
+  const text = formatLineMessage(state.tab, payload, activePrefix(), {
+    countLabel: n => fmt(words.countMsg, { n }),
+    groupALabel: words.dupeGroupA,
+    groupBLabel: words.dupeGroupB,
+    timesLabel: n => `×${n}`
+  });
+  const ok = await copyText(text);
+  showToast(ok ? words.toastCopiedLine : words.toastNothingCopy);
+};
+
+// Copy plain names only
+el('copyPlain').onclick = async () => {
+  const view = filteredView();
+  if (!view) return;
+  const words = t();
+  let lines = [];
+  if (state.tab === 'dupes') {
+    lines = [
+      ...view.dupesA.map(g => g.label),
+      ...view.dupesB.map(g => g.label)
+    ];
+  } else if (state.tab === 'both') {
+    lines = view.both.map(p => p.a.name || p.a.display);
+  } else {
+    lines = view[state.tab].map(item => item.name || item.display);
+  }
+  if (!lines.length) return showToast(words.toastNothingCopy);
+  const ok = await copyText(lines.join('\n'));
+  showToast(ok ? words.toastCopiedPlain : words.toastNothingCopy);
+};
+
+// Export CSV (UTF-8 BOM for Taiwan Excel)
+el('exportCsv').onclick = () => {
+  if (!lastResult || (lastResult.stats.totalA === 0 && lastResult.stats.totalB === 0)) return;
+  const words = t();
+  const isZh = currentLang().startsWith('zh');
+  const csv = buildResultCsv(lastResult, isZh ? undefined : {
+    category: 'Category', label: 'Display Name', key: 'Match Key',
+    lineA: 'Line A', rawA: 'Raw A', lineB: 'Line B', rawB: 'Raw B',
+    onlyA: 'Only in A', both: 'Matched', onlyB: 'Only in B',
+    dupeA: 'Duplicate A', dupeB: 'Duplicate B'
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.download = 'list-match-result.csv';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(words.toastExported);
+};
+
+// Wire summary toggle id explicitly for crisp keyboard interaction
+el('cleanSettings').addEventListener('toggle', () => saveState());
+el('msgSettings').addEventListener('toggle', () => {
+  if (el('msgSettings').open) msgPrefix.focus();
+});
+el('resultPanel').addEventListener('keydown', () => {});
+
+// Boot
+loadState();
+syncControlsFromState();
+translate();
+window.addEventListener('DOMContentLoaded', showVersionBadge, { once: true });

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="名單對帳器 (List Match) — 純本機、零上傳的兩份名單自動清洗與對帳工具，專治台灣團購主、福委、總務與班長的接龍／匯款對帳痛點。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="名單對帳器 · List Match">
+  <meta property="og:description" content="貼上兩份混亂名單，純本機自動清洗雜訊、一秒對出待催名單、已完成、多出與重複項，一鍵複製 LINE 催收文字。">
+  <title>名單對帳器 · List Match</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./matcher.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="7" x2="9.5" y2="7"></line>
+            <line x1="4" y1="12" x2="9.5" y2="12"></line>
+            <line x1="4" y1="17" x2="8" y2="17"></line>
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="14.5" y1="7" x2="20" y2="7"></line>
+            <polyline points="14.5 14.8 16.6 17 20.2 12.6"></polyline>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1 id="appTitle" data-text="appTitle">名單對帳器</h1>
+          <div class="meta-line" dir="ltr">
+            <small id="version">v001 · Beta</small>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span class="byline">by TaiOne</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="語言"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M9.6 9.3a2.6 2.6 0 0 1 4.9 1.1c0 1.6-2.5 2-2.5 3.6"></path>
+            <circle cx="12" cy="17.2" r="0.75" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="action-strip" aria-label="快速操作">
+      <div class="action-left">
+        <button id="loadSample" type="button" class="btn btn-sample">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="8" y="3" width="8" height="4" rx="1"></rect>
+            <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+            <line x1="8" y1="16" x2="13" y2="16"></line>
+          </svg>
+          <span data-text="loadSample">載入台灣團購範例</span>
+        </button>
+        <button id="swapLists" type="button" class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="17 2 21 6 17 10"></polyline>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <polyline points="7 22 3 18 7 14"></polyline>
+            <line x1="21" y1="18" x2="3" y2="18"></line>
+          </svg>
+          <span data-text="swapLists">對調 A ↔ B</span>
+        </button>
+      </div>
+      <div class="action-right">
+        <button id="clearAll" type="button" class="btn btn-quiet">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+          <span data-text="clear">清除</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="controls-card" aria-label="比對設定">
+      <div class="mode-row">
+        <span class="field-label" data-text="modeLabel">比對基準</span>
+        <div class="segmented" role="radiogroup" id="matchModeGroup">
+          <button type="button" class="seg-btn is-active" data-mode="smart" id="modeSmart" role="radio" aria-checked="true" data-text="modeSmart">自動智慧</button>
+          <button type="button" class="seg-btn" data-mode="name" id="modeName" role="radio" aria-checked="false" data-text="modeName">純姓名</button>
+          <button type="button" class="seg-btn" data-mode="phone3" id="modePhone3" role="radio" aria-checked="false" data-text="modePhone3">手機末三碼</button>
+          <button type="button" class="seg-btn" data-mode="acct5" id="modeAcct5" role="radio" aria-checked="false" data-text="modeAcct5">帳號後五碼</button>
+          <button type="button" class="seg-btn" data-mode="exact" id="modeExact" role="radio" aria-checked="false" data-text="modeExact">整行清洗</button>
+        </div>
+      </div>
+
+      <details id="cleanSettings" class="clean-details">
+        <summary class="clean-summary">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <circle cx="9" cy="7" r="2" fill="var(--surface)"></circle>
+            <circle cx="15" cy="12" r="2" fill="var(--surface)"></circle>
+            <circle cx="10" cy="17" r="2" fill="var(--surface)"></circle>
+          </svg>
+          <span data-text="cleanOptions">清洗規則</span>
+          <small id="cleanActiveCount" class="summary-badge"></small>
+        </summary>
+        <div class="clean-grid">
+          <label class="toggle-item"><input type="checkbox" id="optSerial" checked><span data-text="optSerial">去序號（1. 2、 ① #3）</span></label>
+          <label class="toggle-item"><input type="checkbox" id="optEmoji" checked><span data-text="optEmoji">去 emoji 與標點</span></label>
+          <label class="toggle-item"><input type="checkbox" id="optFullwidth" checked><span data-text="optFullwidth">全形轉半形／小寫</span></label>
+          <label class="toggle-item"><input type="checkbox" id="optPhone" checked><span data-text="optPhone">電話去橫線與空白</span></label>
+          <label class="toggle-item"><input type="checkbox" id="optNotes" checked><span data-text="optNotes">去 +1、已匯等備註</span></label>
+          <label class="toggle-item"><input type="checkbox" id="optParens"><span data-text="optParens">忽略所有括號內文字</span></label>
+          <label class="ignore-field">
+            <span data-text="ignoreLabel">排除含此關鍵字的行（逗號分隔）</span>
+            <input type="text" id="ignoreKeywords" placeholder="姓名, 接龍區" autocomplete="off">
+          </label>
+        </div>
+      </details>
+    </section>
+
+    <section class="inputs-grid" aria-label="輸入名單">
+      <div class="card input-card">
+        <div class="card-head">
+          <label for="listA" class="card-title">
+            <span class="badge-letter badge-a">A</span>
+            <span data-text="listATitle">A 名單（報名／接龍）</span>
+          </label>
+          <div class="card-meta">
+            <span id="countA" class="count-pill tabular">0</span>
+            <button id="clearA" type="button" class="mini-btn" aria-label="清除 A 名單" data-text="clearShort">清空</button>
+          </div>
+        </div>
+        <div id="colAWrap" class="col-picker" hidden>
+          <label for="colA" data-text="columnSelect">比對欄位</label>
+          <select id="colA"></select>
+        </div>
+        <textarea id="listA" spellcheck="false" autocomplete="off" data-placeholder="listAPlaceholder" placeholder="貼上 A 名單，每行一筆&#10;例如：1. 王小明 +1 0912-345-678"></textarea>
+      </div>
+
+      <div class="card input-card">
+        <div class="card-head">
+          <label for="listB" class="card-title">
+            <span class="badge-letter badge-b">B</span>
+            <span data-text="listBTitle">B 名單（已匯款／已填表）</span>
+          </label>
+          <div class="card-meta">
+            <span id="countB" class="count-pill tabular">0</span>
+            <button id="clearB" type="button" class="mini-btn" aria-label="清除 B 名單" data-text="clearShort">清空</button>
+          </div>
+        </div>
+        <div id="colBWrap" class="col-picker" hidden>
+          <label for="colB" data-text="columnSelect">比對欄位</label>
+          <select id="colB"></select>
+        </div>
+        <textarea id="listB" spellcheck="false" autocomplete="off" data-placeholder="listBPlaceholder" placeholder="貼上 B 名單，每行一筆（支援 Excel／表單多欄貼上）"></textarea>
+      </div>
+    </section>
+
+    <section class="card results-card" aria-label="對帳結果">
+      <div class="tabs-bar" role="tablist">
+        <button id="tabOnlyA" type="button" class="tab-btn is-active tone-only-a" role="tab" aria-selected="true" data-tab="onlyA">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 14"></polyline>
+            </svg>
+            <span data-text="tabOnlyA">僅在 A（待催）</span>
+          </span>
+          <strong id="numOnlyA" class="tab-num tabular">0</strong>
+        </button>
+
+        <button id="tabBoth" type="button" class="tab-btn tone-both" role="tab" aria-selected="false" data-tab="both">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="8.5 12.4 10.9 14.8 15.8 9.6"></polyline>
+            </svg>
+            <span data-text="tabBoth">兩邊都有（完成）</span>
+          </span>
+          <strong id="numBoth" class="tab-num tabular">0</strong>
+        </button>
+
+        <button id="tabOnlyB" type="button" class="tab-btn tone-only-b" role="tab" aria-selected="false" data-tab="onlyB">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span data-text="tabOnlyB">僅在 B（多出）</span>
+          </span>
+          <strong id="numOnlyB" class="tab-num tabular">0</strong>
+        </button>
+
+        <button id="tabDupes" type="button" class="tab-btn tone-dupes" role="tab" aria-selected="false" data-tab="dupes">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+              <path d="M4 16V6a2 2 0 0 1 2-2h10"></path>
+            </svg>
+            <span data-text="tabDupes">內部重複</span>
+          </span>
+          <strong id="numDupes" class="tab-num tabular">0</strong>
+        </button>
+      </div>
+
+      <div class="results-toolbar">
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input type="search" id="resultFilter" data-placeholder="filterPlaceholder" placeholder="篩選姓名、末三碼或關鍵字…" autocomplete="off">
+        </label>
+        <div class="toolbar-actions">
+          <button id="copyLineMsg" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyLineLabel" data-text="copyLineOnlyA">複製 LINE 催收文字</span>
+          </button>
+          <button id="copyPlain" type="button" class="btn btn-ghost">
+            <span data-text="copyPlain">僅複製名單</span>
+          </button>
+          <button id="exportCsv" type="button" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <path d="M4 19h16"></path>
+            </svg>
+            <span data-text="exportCsv">匯出 CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <details id="msgSettings" class="msg-settings">
+        <summary data-text="msgPrefixSummary">自訂 LINE 訊息開頭語</summary>
+        <input type="text" id="msgPrefix" autocomplete="off">
+      </details>
+
+      <div id="resultPanel" class="result-panel" role="tabpanel">
+        <ul id="resultList" class="result-list"></ul>
+        <p id="resultEmpty" class="empty-state"></p>
+      </div>
+
+      <footer class="results-footer">
+        <span id="invariantNote" class="tabular"></span>
+        <span class="privacy-pill">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+          <span data-text="localOnly">純本機處理 · 零上傳</span>
+        </span>
+      </footer>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">復原</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" aria-label="關閉">×</button>
+    </form>
+
+    <div class="help-share-row">
+      <button id="shareLink" type="button" class="btn btn-ghost share-btn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line>
+          <line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line>
+        </svg>
+        <span data-text="shareTool">分享此工具連結</span>
+      </button>
+    </div>
+
+    <p data-text="helpIntro"></p>
+    <ul class="help-tips">
+      <li data-text="helpTip1"></li>
+      <li data-text="helpTip2"></li>
+      <li data-text="helpTip3"></li>
+    </ul>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>檢查更新並安裝</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="list-match.html">
+      <span data-text="download">下載離線版 HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">歷史版本</summary>
+      <div class="current-version"><span data-text="pastCurrent">目前版本</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>顯示全部版本</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+</body>
+</html>

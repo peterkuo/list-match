@@ -1,0 +1,67 @@
+# list-match 接手紀錄
+
+## 施工前查核與適用條件
+
+- 查核日期：`2026-12-25`（已完整閱讀 `C:\projects\webApp\AGENTS.md`、`webapp-kit\AGENTS.md`、`webapp-kit\START.md`、`webapp-kit\docs\TASTE.md`、`webapp-kit\publishing.md`）。
+- 目標產品：**名單對帳器 (`list-match`)**，全裝置響應式（桌面左右雙欄／手機上下堆疊、單手直覺大按鈕）。無須特殊硬體、無 Siri 捷徑、無多份安裝。
+- 公開範圍：公開 GitHub Pages（`peterkuo/list-match`，分支 `main` 根目錄），首發採 **`v001 · Beta`** 標記（使用者全權授權一次完成建置、驗收、Git、GH 發布與目錄佇列投遞）。
+- R053 分享二分：因屬含個資之私密名單對帳工具，分享按鈕收進「？」說明視窗頂端，且僅複製純正式網址。
+- TASTE 視覺對齊：無印良品極簡溫潤紙感配色（`#f5f3ec` / `#fffef9` / `#2c382f` / `#345747`）、統一線條 SVG 圖示、禁用廉價 emoji 充當主按鈕、`by TaiOne` 純文字與 `v001 · Beta` 同列低調顯示。
+
+## 預覽編號與 Beta 狀態
+
+- 正式首版預覽與發布號：`v001`（畫面顯示 `v001 · Beta`；`version.js` 維持 `const RELEASE = 'v001';`）。
+- `offline.html` 由 `node tools/offline.mjs` 產生，內嵌 `style.css`、`version.js`、`locales.js`、`matcher.js`、`app.js` 與完整 MIT 授權，無外部 CDN 或統計。
+
+## 歷史版本
+
+- 首版 `v001`，`history/index.json` 為 `[]`，`tools/blocked-versions.json` 為 `[]`。
+
+## 正式站瀏覽統計
+
+- 使用 `taione` 的 GoatCounter（`https://taione.goatcounter.com/count`），僅在正式站 `https://peterkuo.github.io/list-match/`（含 `index.html`）頂層線上可見時統計一次固定路徑 `/list-match/` 與標題 `list-match`。
+- 已透過 `verify.mjs` 單元測試驗證本機、離線檔、iframe 與私人參數隔離。
+
+## 檔案分工與資料保存
+
+- `index.html` / `style.css`：無印良品極簡 UI、桌面左右雙欄／手機上下堆疊、頂部安全區 `--top-gap`。
+- `matcher.js`：純邏輯零 DOM 清洗與 1 對 1 對帳引擎（智慧／姓名／手機末三碼／帳號後五碼／整行清洗、TSV/CSV 欄位偵測、內部重複偵測、LINE 訊息格式與 CSV 防注入匯出）。
+- `app.js`：介面互動、即時對帳、`localStorage`（`list-match.state.v1`、`list-match.language`）容錯保存、Toast 復原、剪貼簿複製與備援。
+- `sw.js` / `site.js` / `download.js` / `versions.js` / `locales.js`：獨立瀏覽器自動更新／主畫面手動更新雙軌快取與 18 語系。
+- `tools/icons.mjs`：程式產生 `icons/app-180.png`、`192.png`、`512.png`（簡約雙欄核對圖示）。
+
+## 本機預覽、測試、建置及發布指令
+
+```sh
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+node ..\webapp-kit\tools\stability-lint.mjs list-match
+node ..\webapp-kit\tools\stability-smoke.mjs list-match
+```
+
+## GitHub 儲存庫、分支、Pages 來源、正式網址
+
+- Repo：`https://github.com/peterkuo/list-match`（公開，`main`）
+- Pages 來源：`main` 分支根目錄 `/`
+- 正式網址：`https://peterkuo.github.io/list-match/`
+- 最新提交 SHA：`8e39446403809e8fd9c32d3893cd30a5fb15b629`（初始 `v001 · Beta` 本機已提交；尚未建立 GitHub 遠端）。
+- GitHub 建倉狀態：依全域 `gh-throttle.mjs` 保護機制，目前 `createRepository` 處於 GitHub secondary rate limit 冷卻（由 `antigravity-flip-score` 觸發，冷卻至 `2026-12-25T07:52:24.046Z` / 台灣時間 `15:52:24`），待冷卻結束後依序執行 `gh-throttle.mjs acquire` → `gh repo create peterkuo/list-match --public --source=. --remote=origin --push` → 啟用 GitHub Pages → 設定 About / Website → 驗證 HTTP 200。
+
+## 共用測試清單與公開目錄
+
+- `tools/directory-names.json`：已填妥 18 語系當地名稱並通過驗證。
+- Local 測試清單：已寫入 `webapp-kit/catalog.local`（`"list-match": "名單對帳器"`）；執行 `--refresh` 時本機 4417 清單服務未啟動（`fetch failed`），待服務啟動或發布完成後補刷。
+- 公開目錄佇列：待 GitHub Pages 部署完成且 HTTP 200 驗證通過後再執行 `directory-queue.mjs enqueue list-match --version v001 --url https://peterkuo.github.io/list-match/`。
+
+## 已測項目與結果
+
+- `node --test tools/verify.mjs`：21/21 PASS（含範本更新隔離、18 語系、離線單檔、GoatCounter 隱私隔離、孤兒控件、`matcher.js` 清洗與台灣團購範例 1 對 1 不變量、`phone3`/`acct5`/CSV 指定欄位）。
+- `stability-lint list-match`：PASS（0 error, 0 warn）。
+- `stability-smoke list-match`：PASS（5/5 gates）。
+- 暫存無頭 Edge CDP E2E 驗收（已測畢刪除）：PASS — 桌面 `1280×800` 與手機 `390×844`（`zh-TW`、`de`、`ar` RTL）無水平溢位、`v001 · Beta` 與 `by TaiOne` 標記、範例載入（僅 A=3 / 兩邊=7 / 僅 B=2 / 重複=2）、TSV 欄位選單自動顯示、LINE 催收訊息複製、分頁切換、篩選、`acct5`/`phone3` 模式、CSV 匯出、對調／清空與 Undo 復原、`localStorage` 重整還原、「？」視窗與分享純網址、`file:// offline.html` 完整互動，0 筆 `console.error`、`pageerror` 與失敗請求。
+
+## 實機待測項目與下一步
+
+- 待實機確認 iOS Safari / Android Chrome「加入主畫面」頂端安全區留白、剪貼簿權限與實際貼上 LINE 群組排版。
+- 轉正（移除 Beta）前可再針對 16 個次要語系補齊完整 `helpIntro`/`empty*`/`toast*` 翻譯（Beta 期已完整涵蓋核心按鈕、分頁、安裝說明與 `zh-TW`/`zh-CN`/`en` 全量文案）。
