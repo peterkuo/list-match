@@ -16,6 +16,7 @@ const colAWrap = el('colAWrap');
 const colBWrap = el('colBWrap');
 const colA = el('colA');
 const colB = el('colB');
+const matchMode = el('matchMode');
 const ignoreKeywords = el('ignoreKeywords');
 const resultFilter = el('resultFilter');
 const msgPrefix = el('msgPrefix');
@@ -26,20 +27,8 @@ const toastText = el('toastText');
 const toastUndo = el('toastUndo');
 
 const optEls = {
-  stripSerial: el('optSerial'),
-  stripEmojiPunct: el('optEmoji'),
-  fullwidth: el('optFullwidth'),
-  normalizePhone: el('optPhone'),
   stripNotes: el('optNotes'),
   stripParens: el('optParens')
-};
-
-const modeButtons = {
-  smart: el('modeSmart'),
-  name: el('modeName'),
-  phone3: el('modePhone3'),
-  acct5: el('modeAcct5'),
-  exact: el('modeExact')
 };
 
 const tabButtons = {
@@ -128,16 +117,26 @@ function showVersionBadge() {
   if (activeVer) activeVer.textContent = RELEASE + VERSION_SUFFIX;
 }
 
+function hideToast() {
+  try {
+    if (toastEl.matches?.(':popover-open')) toastEl.hidePopover();
+  } catch {}
+  toastEl.hidden = true;
+  undoSnapshot = null;
+}
+
 function showToast(message, undoData = null) {
   clearTimeout(toastTimer);
   toastText.textContent = message;
   undoSnapshot = undoData;
   toastUndo.hidden = !undoData;
   toastEl.hidden = false;
-  toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
-    undoSnapshot = null;
-  }, undoData ? 5000 : 1850);
+  try {
+    if (typeof toastEl.showPopover === 'function' && !toastEl.matches(':popover-open')) {
+      toastEl.showPopover();
+    }
+  } catch {}
+  toastTimer = setTimeout(hideToast, undoData ? 5000 : 1850);
 }
 
 async function copyText(text) {
@@ -207,13 +206,9 @@ function syncControlsFromState() {
   listA.value = state.rawA;
   listB.value = state.rawB;
   ignoreKeywords.value = state.ignoreKeywords;
+  matchMode.value = state.mode;
   for (const [key, box] of Object.entries(optEls)) {
     box.checked = Boolean(state[key]);
-  }
-  for (const [mode, btn] of Object.entries(modeButtons)) {
-    const active = mode === state.mode;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-checked', String(active));
   }
   for (const [tab, btn] of Object.entries(tabButtons)) {
     const active = tab === state.tab;
@@ -221,7 +216,7 @@ function syncControlsFromState() {
     btn.setAttribute('aria-selected', String(active));
   }
   msgPrefix.value = activePrefix();
-  const activeCount = Object.keys(optEls).filter(k => state[k]).length;
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length + (state.ignoreKeywords.trim() ? 1 : 0);
   el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
 }
 
@@ -300,7 +295,6 @@ function renderResults() {
   el('numDupes').textContent = String(s.dupeTotal);
   el('clearA').disabled = !state.rawA.length;
   el('clearB').disabled = !state.rawB.length;
-  el('clearAll').disabled = !state.rawA.length && !state.rawB.length;
   el('swapLists').disabled = !state.rawA.length && !state.rawB.length;
   el('exportCsv').disabled = s.totalA === 0 && s.totalB === 0;
 
@@ -400,7 +394,7 @@ function recompute(persist = true) {
     state.colB = nextColB;
     lastResult = reconcileLists(state.rawA, state.rawB, { ...state });
   }
-  const activeCount = Object.keys(optEls).filter(k => state[k]).length;
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length + (state.ignoreKeywords.trim() ? 1 : 0);
   el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
   renderResults();
   if (persist) saveState();
@@ -488,15 +482,13 @@ for (const [key, box] of Object.entries(optEls)) {
   };
 }
 
-// Match mode segmented buttons
-for (const [mode, btn] of Object.entries(modeButtons)) {
-  btn.onclick = () => {
-    if (state.mode === mode) return;
-    state.mode = mode;
-    syncControlsFromState();
-    recompute(true);
-  };
-}
+// Match mode select
+matchMode.onchange = () => {
+  if (!VALID_MODES.has(matchMode.value) || state.mode === matchMode.value) return;
+  state.mode = matchMode.value;
+  syncControlsFromState();
+  recompute(true);
+};
 
 // Tabs
 for (const [tab, btn] of Object.entries(tabButtons)) {
@@ -515,6 +507,42 @@ msgPrefix.addEventListener('input', () => {
   saveState();
 });
 
+// Paste helpers (with Undo protection when overwriting existing text)
+async function pasteInto(side) {
+  const words = t();
+  const isA = side === 'A';
+  const target = isA ? listA : listB;
+  try {
+    if (!navigator.clipboard?.readText) throw new Error('no-clipboard');
+    const text = await navigator.clipboard.readText();
+    if (!text || !text.trim()) {
+      showToast(words.toastPasteEmpty);
+      target.focus();
+      return;
+    }
+    const prev = (state.rawA || state.rawB)
+      ? { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB }
+      : null;
+    if (isA) {
+      state.rawA = text.slice(0, 200000);
+      state.colA = 'auto';
+    } else {
+      state.rawB = text.slice(0, 200000);
+      state.colB = 'auto';
+    }
+    resultFilter.value = '';
+    syncControlsFromState();
+    recompute(true);
+    showToast(isA ? words.toastPastedA : words.toastPastedB, prev);
+  } catch {
+    target.focus();
+    showToast(words.toastPasteFallback);
+  }
+}
+
+el('pasteA').onclick = () => pasteInto('A');
+el('pasteB').onclick = () => pasteInto('B');
+
 // Sample / Swap / Clear + Undo
 el('loadSample').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
@@ -524,6 +552,7 @@ el('loadSample').onclick = () => {
   state.colA = 'auto';
   state.colB = 'auto';
   state.tab = 'onlyA';
+  resultFilter.value = '';
   syncControlsFromState();
   recompute(true);
   showToast(t().toastSampleLoaded, prev.rawA || prev.rawB ? prev : null);
@@ -544,6 +573,7 @@ el('clearA').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
   state.rawA = '';
   state.colA = 'auto';
+  resultFilter.value = '';
   syncControlsFromState();
   recompute(true);
   showToast(t().toastClearedA, prev);
@@ -554,22 +584,10 @@ el('clearB').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
   state.rawB = '';
   state.colB = 'auto';
-  syncControlsFromState();
-  recompute(true);
-  showToast(t().toastClearedB, prev);
-};
-
-el('clearAll').onclick = () => {
-  if (!state.rawA && !state.rawB) return;
-  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
-  state.rawA = '';
-  state.rawB = '';
-  state.colA = 'auto';
-  state.colB = 'auto';
   resultFilter.value = '';
   syncControlsFromState();
   recompute(true);
-  showToast(t().toastCleared, prev);
+  showToast(t().toastClearedB, prev);
 };
 
 toastUndo.onclick = () => {
@@ -614,10 +632,12 @@ el('copyPlain').onclick = async () => {
   const words = t();
   let lines = [];
   if (state.tab === 'dupes') {
-    lines = [
-      ...view.dupesA.map(g => g.label),
-      ...view.dupesB.map(g => g.label)
-    ];
+    if (view.dupesA.length) {
+      lines.push(words.dupeGroupA, ...view.dupesA.map(g => `${g.label} ×${g.count}`));
+    }
+    if (view.dupesB.length) {
+      lines.push(words.dupeGroupB, ...view.dupesB.map(g => `${g.label} ×${g.count}`));
+    }
   } else if (state.tab === 'both') {
     lines = view.both.map(p => p.a.name || p.a.display);
   } else {
@@ -651,12 +671,10 @@ el('exportCsv').onclick = () => {
   showToast(words.toastExported);
 };
 
-// Wire summary toggle id explicitly for crisp keyboard interaction
-el('cleanSettings').addEventListener('toggle', () => saveState());
+// Focus custom prefix input when expanded
 el('msgSettings').addEventListener('toggle', () => {
   if (el('msgSettings').open) msgPrefix.focus();
 });
-el('resultPanel').addEventListener('keydown', () => {});
 
 // Boot
 loadState();

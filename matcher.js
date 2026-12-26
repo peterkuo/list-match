@@ -101,9 +101,15 @@ function detectDelimiter(rawText) {
     return { delimiter: '\t', columns: Math.min(maxTabs, 12) };
   }
   const commaCounts = lines.map(l => splitDelimitedLine(l, ',').length);
-  const maxCommas = Math.max(...commaCounts);
-  if (maxCommas >= 2 && commaCounts.filter(c => c >= 2).length >= 2) {
-    return { delimiter: ',', columns: Math.min(maxCommas, 12) };
+  const multiComma = commaCounts.filter(c => c >= 2);
+  if (multiComma.length >= 2 && multiComma.length / lines.length >= 0.6) {
+    const freq = new Map();
+    for (const c of multiComma) freq.set(c, (freq.get(c) || 0) + 1);
+    let modeCount = 0;
+    for (const n of freq.values()) if (n > modeCount) modeCount = n;
+    if (modeCount / multiComma.length >= 0.7) {
+      return { delimiter: ',', columns: Math.min(Math.max(...multiComma), 12) };
+    }
   }
   return { delimiter: null, columns: 0 };
 }
@@ -148,6 +154,10 @@ function extractStandalonePhone3(text, phone, acct5) {
   let scrubbed = text.replace(TIMESTAMP_RE, ' ');
   if (acct5) scrubbed = scrubbed.replace(new RegExp('(?<!\\d)' + acct5 + '(?!\\d)', 'g'), ' ');
   scrubbed = scrubbed.replace(/(?:帳號後五碼|後五碼|末五碼|帳號)[:：\s]*\d{5}/gi, ' ');
+  scrubbed = scrubbed.replace(/(?:nt\$?|twd|\$|￥|¥)\s*\d+/gi, ' ');
+  scrubbed = scrubbed.replace(/(?<!\d)\d+\s*(?:(?:元|塊|圓|\$|份|盒|組|包|罐|瓶|顆|個|袋|箱|打|杯|碗|件|支|條|片|本|張|位|人|名|隻|號|樓|巷|弄|段|室|桌|排|車|歲|年|月|日|天|點|分|秒)|(?:ntd?|twd|kg|g|ml|l|cm|mm|pcs)\b)/gi, ' ');
+  scrubbed = scrubbed.replace(/[+x*]\s*\d+/gi, ' ');
+  scrubbed = scrubbed.replace(/^\s*(?:no\.?\s*\d+|#\d+|\d{1,4}\s*[.、．)）:：])/i, ' ');
   const m = scrubbed.match(/(?<!\d)(\d{3})(?!\d)/);
   return m ? m[1] : '';
 }
@@ -237,7 +247,8 @@ function parseList(rawText, options, sideCol) {
     }
 
     const cells = tableInfo.delimiter ? splitDelimitedLine(trimmed, tableInfo.delimiter) : null;
-    const focusedRaw = cells && colIndex >= 0 ? (cells[colIndex] ?? '') : trimmed;
+    const hasExplicitCol = Boolean(cells && colIndex >= 0);
+    const focusedRaw = hasExplicitCol ? (cells[colIndex] ?? '') : trimmed;
 
     let work = focusedRaw;
     if (opts.fullwidth) work = toHalfwidth(work);
@@ -246,11 +257,18 @@ function parseList(rawText, options, sideCol) {
     if (opts.stripEmojiPunct) {
       work = stripEmojiAndNoise(work);
     }
-    const phoneInfo = extractPhoneInfo(focusedRaw.length ? work : fullWork, opts.normalizePhone);
-    const phone = phoneInfo.phone || extractPhoneInfo(fullWork, opts.normalizePhone).phone;
-    const acct5 = extractAcct5(focusedRaw.length ? work : fullWork, phone) || extractAcct5(fullWork, phone);
-    const phone3 = phoneInfo.phone3 || extractPhoneInfo(fullWork, opts.normalizePhone).phone3 ||
-      (opts.mode === 'phone3' ? extractStandalonePhone3(fullWork, phone, acct5) : '');
+    const idSource = hasExplicitCol ? work : (focusedRaw.length ? work : fullWork);
+    const phoneInfo = extractPhoneInfo(idSource, opts.normalizePhone);
+    const phone = hasExplicitCol
+      ? phoneInfo.phone
+      : (phoneInfo.phone || extractPhoneInfo(fullWork, opts.normalizePhone).phone);
+    const acct5 = hasExplicitCol
+      ? extractAcct5(idSource, phone)
+      : (extractAcct5(idSource, phone) || extractAcct5(fullWork, phone));
+    const phone3 = hasExplicitCol
+      ? (phoneInfo.phone3 || (opts.mode === 'phone3' ? extractStandalonePhone3(idSource, phone, acct5) : ''))
+      : (phoneInfo.phone3 || extractPhoneInfo(fullWork, opts.normalizePhone).phone3 ||
+        (opts.mode === 'phone3' ? extractStandalonePhone3(fullWork, phone, acct5) : ''));
 
     if (opts.normalizePhone) work = phoneInfo.normalizedText;
     if (opts.stripSerial) work = stripLeadingSerial(work);

@@ -10,8 +10,23 @@
 
 ## 預覽編號與 Beta 狀態
 
-- 正式首版預覽與發布號：`v001`（畫面顯示 `v001 · Beta`；`version.js` 維持 `const RELEASE = 'v001';`）。
+- 正式預覽與發布號：`v002`（畫面顯示 `v002 · Beta`；`version.js` 為 `const RELEASE = 'v002';`）。
 - `offline.html` 由 `node tools/offline.mjs` 產生，內嵌 `style.css`、`version.js`、`locales.js`、`matcher.js`、`app.js` 與完整 MIT 授權，無外部 CDN 或統計。
+
+## v002 修繕紀錄（2026-12-26，依 `docs/REVIEW.md`）
+
+- **關鍵 Bug 修復**：
+  - `matcher.js`：`parseList` 在明確指定欄位（`colIndex >= 0`）時嚴格只從該欄位提取電話／帳號後五碼／手機末三碼，不再 fallback 到整行 `fullWork`。
+  - `matcher.js`：`extractStandalonePhone3` 先剔除金額、數量與單位（如 `350元`、`100號`、`+2`），避免 `phone3` 模式誤判。
+  - `matcher.js`：`detectDelimiter` 對逗號分隔要求 60% 以上含逗號且欄位數一致性 ≥ 70%，避免 LINE 接龍偶發逗號誤觸 CSV 多欄選單。
+  - `app.js`：`#loadSample`、`#clearA`、`#clearB` 同步清空 `#resultFilter`；移除空的 `resultPanel` keydown 監聽器與 `cleanSettings` 空存檔；`dupes` 分頁點擊「僅複製名單」補上 A/B 組別與 `×次數`。
+- **首屏層級重排與降噪（Top 2 & Top 3）**：
+  - 頁首新增一句白話副標（「左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付」），並將 `.inputs-grid`（A/B 名單）拉到最上方成為視覺起點，大幅改善手機首屏可見度。
+  - 收斂頂部重複的 `#clearAll` 按鈕（保留 A/B 各自「清空」＋5 秒 Undo Toast），並在 A/B 卡片右上角新增「貼上」快捷鈕（支援剪貼簿讀取與覆蓋 Undo，無權限時自動聚焦並提示）。
+  - 將 5 顆並排模式按鈕收斂為單一緊湊 `<select id="matchMode">`，全頁唯一實心森綠 `#345747` 專留給主輸出按鈕 `#copyLineMsg`。
+  - 文案去工程師化（「整行清洗」→「整行完全相符」、頁尾改為白話核對摘要），並將 4 項常開基礎清洗內建、摺疊區「清洗與排除」精簡為高價值選項（去備註、忽略括號、排除關鍵字）。
+  - `#toast` 升級為原生 `popover="manual"` Top Layer（R098），手機 `.mini-btn` 與摘要列對齊 44px 觸控熱區（R100）。
+- **自動化驗收**：`node --test tools/verify.mjs` 22/22 PASS、`stability-lint list-match` 0 error / 0 warn、`stability-smoke list-match` 5/5 gates PASS。
 
 ## 歷史版本
 

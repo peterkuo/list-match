@@ -108,10 +108,24 @@ body {
 
 .brand-text {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-title-row {
+  display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 10px;
   min-width: 0;
+}
+
+.brand-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.35;
 }
 
 h1 {
@@ -242,22 +256,6 @@ button:active { filter: brightness(0.94); }
   cursor: not-allowed;
 }
 
-/* Quick action strip */
-.action-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.action-left, .action-right {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 /* Controls card */
 .controls-card {
   background: var(--surface);
@@ -269,11 +267,33 @@ button:active { filter: brightness(0.94); }
   gap: 8px;
 }
 
-.mode-row {
+.controls-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.mode-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mode-picker select {
+  background: var(--accent-soft);
+  border-color: var(--both-line);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.quick-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .field-label {
@@ -281,31 +301,6 @@ button:active { filter: brightness(0.94); }
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
-}
-
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-}
-
-.seg-btn {
-  min-height: 40px;
-  padding: 6px 12px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  background: var(--surface-soft);
-  color: var(--ink);
-  border: 1px solid transparent;
-  border-radius: 8px;
-}
-
-.seg-btn.is-active {
-  background: var(--accent);
-  color: #fffef9;
-  font-weight: 600;
 }
 
 .clean-details {
@@ -317,7 +312,7 @@ button:active { filter: brightness(0.94); }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   font-size: 0.88rem;
   color: var(--muted);
   font-weight: 500;
@@ -453,9 +448,9 @@ button:active { filter: brightness(0.94); }
 }
 
 .mini-btn {
-  min-height: 32px;
+  min-height: 36px;
   min-width: 44px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   font-size: 0.82rem;
   background: transparent;
   border: 1px solid var(--line);
@@ -754,11 +749,10 @@ textarea:focus {
   font-weight: 500;
 }
 
-/* Toast (zero layout shift) */
+/* Toast (Top Layer popover + zero layout shift) */
 .toast {
   position: fixed;
-  inset-inline: 0;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  inset: auto 0 max(20px, env(safe-area-inset-bottom)) 0;
   margin-inline: auto;
   width: fit-content;
   max-width: min(92vw, 32rem);
@@ -766,6 +760,7 @@ textarea:focus {
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
+  border: 0;
   border-radius: 999px;
   background: var(--ink);
   color: #fffef9;
@@ -774,10 +769,11 @@ textarea:focus {
   z-index: 20;
   pointer-events: auto;
 }
+.toast:popover-open { display: flex; }
 .toast[hidden] { display: none; }
 .toast-undo {
-  min-height: 30px;
-  padding: 2px 10px;
+  min-height: 34px;
+  padding: 2px 12px;
   border-radius: 999px;
   background: #f5f3ec;
   color: var(--ink);
@@ -870,17 +866,23 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Responsive */
 @media (max-width: 780px) {
-  .inputs-grid { grid-template-columns: 1fr; }
-  textarea { min-height: 148px; }
+  .inputs-grid { grid-template-columns: 1fr; gap: 10px; }
+  textarea { min-height: 110px; }
+  .mini-btn { min-height: 44px; padding: 6px 11px; }
   .tabs-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .row-chips { max-width: 8rem; }
 }
 
 @media (max-width: 520px) {
   .topbar { align-items: flex-start; gap: 8px; }
-  .brand-text { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .brand-title-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .brand-sub { font-size: 0.82rem; }
   #language { min-width: 5.5rem; max-width: 7.2rem; padding: 6px; font-size: 0.88rem; }
-  .action-strip { gap: 6px; }
+  .controls-main { gap: 8px; }
+  .mode-picker { flex: 1 1 100%; justify-content: space-between; }
+  .mode-picker select { flex: 1; }
+  .quick-actions { width: 100%; }
+  .quick-actions .btn { flex: 1 1 auto; }
   .btn { padding: 8px 11px; font-size: 0.89rem; }
   .toolbar-actions { width: 100%; }
   .toolbar-actions .btn-primary { flex: 1 1 100%; }
@@ -914,12 +916,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </svg>
         </span>
         <div class="brand-text">
-          <h1 id="appTitle" data-text="appTitle">名單對帳器</h1>
-          <div class="meta-line" dir="ltr">
-            <small id="version">v001 · Beta</small>
-            <span class="meta-dot" aria-hidden="true">·</span>
-            <span class="byline">by TaiOne</span>
+          <div class="brand-title-row">
+            <h1 id="appTitle" data-text="appTitle">名單對帳器</h1>
+            <div class="meta-line" dir="ltr">
+              <small id="version">v002 · Beta</small>
+              <span class="meta-dot" aria-hidden="true">·</span>
+              <span class="byline">by TaiOne</span>
+            </div>
           </div>
+          <p class="brand-sub" data-text="appSubtitle">左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付</p>
         </div>
       </div>
       <div class="header-actions">
@@ -934,81 +939,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
     </header>
 
-    <section class="action-strip" aria-label="快速操作">
-      <div class="action-left">
-        <button id="loadSample" type="button" class="btn btn-sample">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="8" y="3" width="8" height="4" rx="1"></rect>
-            <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path>
-            <line x1="8" y1="12" x2="16" y2="12"></line>
-            <line x1="8" y1="16" x2="13" y2="16"></line>
-          </svg>
-          <span data-text="loadSample">載入台灣團購範例</span>
-        </button>
-        <button id="swapLists" type="button" class="btn btn-ghost">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="17 2 21 6 17 10"></polyline>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <polyline points="7 22 3 18 7 14"></polyline>
-            <line x1="21" y1="18" x2="3" y2="18"></line>
-          </svg>
-          <span data-text="swapLists">對調 A ↔ B</span>
-        </button>
-      </div>
-      <div class="action-right">
-        <button id="clearAll" type="button" class="btn btn-quiet">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-            <path d="M10 11v6"></path>
-            <path d="M14 11v6"></path>
-            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-          </svg>
-          <span data-text="clear">清除</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="controls-card" aria-label="比對設定">
-      <div class="mode-row">
-        <span class="field-label" data-text="modeLabel">比對基準</span>
-        <div class="segmented" role="radiogroup" id="matchModeGroup">
-          <button type="button" class="seg-btn is-active" data-mode="smart" id="modeSmart" role="radio" aria-checked="true" data-text="modeSmart">自動智慧</button>
-          <button type="button" class="seg-btn" data-mode="name" id="modeName" role="radio" aria-checked="false" data-text="modeName">純姓名</button>
-          <button type="button" class="seg-btn" data-mode="phone3" id="modePhone3" role="radio" aria-checked="false" data-text="modePhone3">手機末三碼</button>
-          <button type="button" class="seg-btn" data-mode="acct5" id="modeAcct5" role="radio" aria-checked="false" data-text="modeAcct5">帳號後五碼</button>
-          <button type="button" class="seg-btn" data-mode="exact" id="modeExact" role="radio" aria-checked="false" data-text="modeExact">整行清洗</button>
-        </div>
-      </div>
-
-      <details id="cleanSettings" class="clean-details">
-        <summary class="clean-summary">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="4" y1="7" x2="20" y2="7"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="4" y1="17" x2="20" y2="17"></line>
-            <circle cx="9" cy="7" r="2" fill="var(--surface)"></circle>
-            <circle cx="15" cy="12" r="2" fill="var(--surface)"></circle>
-            <circle cx="10" cy="17" r="2" fill="var(--surface)"></circle>
-          </svg>
-          <span data-text="cleanOptions">清洗規則</span>
-          <small id="cleanActiveCount" class="summary-badge"></small>
-        </summary>
-        <div class="clean-grid">
-          <label class="toggle-item"><input type="checkbox" id="optSerial" checked><span data-text="optSerial">去序號（1. 2、 ① #3）</span></label>
-          <label class="toggle-item"><input type="checkbox" id="optEmoji" checked><span data-text="optEmoji">去 emoji 與標點</span></label>
-          <label class="toggle-item"><input type="checkbox" id="optFullwidth" checked><span data-text="optFullwidth">全形轉半形／小寫</span></label>
-          <label class="toggle-item"><input type="checkbox" id="optPhone" checked><span data-text="optPhone">電話去橫線與空白</span></label>
-          <label class="toggle-item"><input type="checkbox" id="optNotes" checked><span data-text="optNotes">去 +1、已匯等備註</span></label>
-          <label class="toggle-item"><input type="checkbox" id="optParens"><span data-text="optParens">忽略所有括號內文字</span></label>
-          <label class="ignore-field">
-            <span data-text="ignoreLabel">排除含此關鍵字的行（逗號分隔）</span>
-            <input type="text" id="ignoreKeywords" placeholder="姓名, 接龍區" autocomplete="off">
-          </label>
-        </div>
-      </details>
-    </section>
-
     <section class="inputs-grid" aria-label="輸入名單">
       <div class="card input-card">
         <div class="card-head">
@@ -1018,6 +948,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </label>
           <div class="card-meta">
             <span id="countA" class="count-pill tabular">0</span>
+            <button id="pasteA" type="button" class="mini-btn" aria-label="貼上 A 名單" data-text="pasteShort">貼上</button>
             <button id="clearA" type="button" class="mini-btn" aria-label="清除 A 名單" data-text="clearShort">清空</button>
           </div>
         </div>
@@ -1036,6 +967,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </label>
           <div class="card-meta">
             <span id="countB" class="count-pill tabular">0</span>
+            <button id="pasteB" type="button" class="mini-btn" aria-label="貼上 B 名單" data-text="pasteShort">貼上</button>
             <button id="clearB" type="button" class="mini-btn" aria-label="清除 B 名單" data-text="clearShort">清空</button>
           </div>
         </div>
@@ -1045,6 +977,64 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         </div>
         <textarea id="listB" spellcheck="false" autocomplete="off" data-placeholder="listBPlaceholder" placeholder="貼上 B 名單，每行一筆（支援 Excel／表單多欄貼上）"></textarea>
       </div>
+    </section>
+
+    <section class="controls-card" aria-label="比對設定與快速操作">
+      <div class="controls-main">
+        <label class="mode-picker" for="matchMode">
+          <span class="field-label" data-text="modeLabel">比對基準</span>
+          <select id="matchMode">
+            <option value="smart" data-text="modeSmart">自動智慧</option>
+            <option value="name" data-text="modeName">純姓名</option>
+            <option value="phone3" data-text="modePhone3">手機末三碼</option>
+            <option value="acct5" data-text="modeAcct5">帳號後五碼</option>
+            <option value="exact" data-text="modeExact">整行完全相符</option>
+          </select>
+        </label>
+        <div class="quick-actions">
+          <button id="loadSample" type="button" class="btn btn-sample">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="4" rx="1"></rect>
+              <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+              <line x1="8" y1="16" x2="13" y2="16"></line>
+            </svg>
+            <span data-text="loadSample">載入台灣團購範例</span>
+          </button>
+          <button id="swapLists" type="button" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="17 2 21 6 17 10"></polyline>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <polyline points="7 22 3 18 7 14"></polyline>
+              <line x1="21" y1="18" x2="3" y2="18"></line>
+            </svg>
+            <span data-text="swapLists">對調 A ↔ B</span>
+          </button>
+        </div>
+      </div>
+
+      <details id="cleanSettings" class="clean-details">
+        <summary class="clean-summary">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <circle cx="9" cy="7" r="2" fill="var(--surface)"></circle>
+            <circle cx="15" cy="12" r="2" fill="var(--surface)"></circle>
+            <circle cx="10" cy="17" r="2" fill="var(--surface)"></circle>
+          </svg>
+          <span data-text="cleanOptions">清洗與排除</span>
+          <small id="cleanActiveCount" class="summary-badge"></small>
+        </summary>
+        <div class="clean-grid">
+          <label class="toggle-item"><input type="checkbox" id="optNotes" checked><span data-text="optNotes">去 +1、已匯等備註</span></label>
+          <label class="toggle-item"><input type="checkbox" id="optParens"><span data-text="optParens">忽略所有括號內文字</span></label>
+          <label class="ignore-field">
+            <span data-text="ignoreLabel">排除含此關鍵字的行（逗號分隔）</span>
+            <input type="text" id="ignoreKeywords" placeholder="姓名, 接龍區" autocomplete="off">
+          </label>
+        </div>
+      </details>
     </section>
 
     <section class="card results-card" aria-label="對帳結果">
@@ -1148,7 +1138,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden>
     <span id="toastText"></span>
     <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">復原</button>
   </div>
@@ -1206,7 +1196,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1214,6 +1204,7 @@ const RELEASE = 'v001';
 const enBase = {
   "name": "English",
   "appTitle": "List Match",
+  "appSubtitle": "Paste sign-ups on the left and payments on the right — find who hasn’t paid in 1 second, 100% locally.",
   "pastTitle": "Version history",
   "pastCurrent": "Current version",
   "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
@@ -1237,6 +1228,7 @@ const enBase = {
   "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
   "clear": "Clear",
   "clearShort": "Clear",
+  "pasteShort": "Paste",
   "checkUpdate": "Check for updates and install",
   "checking": "Checking…",
   "latest": "Already up to date.",
@@ -1249,11 +1241,11 @@ const enBase = {
   "modeName": "Name",
   "modePhone3": "Phone last 3",
   "modeAcct5": "Acct last 5",
-  "modeExact": "Clean line",
-  "cleanOptions": "Cleaning rules",
+  "modeExact": "Exact line",
+  "cleanOptions": "Cleaning & exclusions",
   "optSerial": "Strip serial numbers (1. 2、 ① #3)",
   "optEmoji": "Strip emoji & punctuation",
-  "optFullwidth": "Fullwidth → halfwidth / lowercase",
+  "optFullwidth": "Ignore case & full/halfwidth",
   "optPhone": "Normalize phone numbers",
   "optNotes": "Strip +1 & status notes",
   "optParens": "Ignore all parenthesized text",
@@ -1306,6 +1298,10 @@ const enBase = {
   "toastSampleLoaded": "Sample lists loaded",
   "toastShareCopied": "Tool link copied",
   "toastRestored": "Restored previous lists",
+  "toastPastedA": "Pasted into List A",
+  "toastPastedB": "Pasted into List B",
+  "toastPasteEmpty": "Clipboard is empty",
+  "toastPasteFallback": "Press Ctrl+V or long-press the box to paste",
   "lineTag": "L{n}",
   "linesTag": "L{s}",
   "dupWarn": "Dup",
@@ -1320,13 +1316,14 @@ const enBase = {
   "countMsg": "({n} total)",
   "countPill": "{n}",
   "countClean": "{active} on",
-  "invariantText": "A: {a} = {m} matched + {oa} only A · B: {b} = {m} matched + {ob} only B"
+  "invariantText": "A: {a} ({m} matched, {oa} pending) · B: {b} ({ob} extra)"
 };
 
 const zhTW = {
   ...enBase,
   "name": "繁體中文",
   "appTitle": "名單對帳器",
+  "appSubtitle": "左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付",
   "pastTitle": "歷史版本",
   "pastCurrent": "目前版本",
   "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
@@ -1350,6 +1347,7 @@ const zhTW = {
   "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
   "clear": "清除",
   "clearShort": "清空",
+  "pasteShort": "貼上",
   "checkUpdate": "檢查更新並安裝",
   "checking": "檢查中…",
   "latest": "已是最新版。",
@@ -1362,11 +1360,11 @@ const zhTW = {
   "modeName": "純姓名",
   "modePhone3": "手機末三碼",
   "modeAcct5": "帳號後五碼",
-  "modeExact": "整行清洗",
-  "cleanOptions": "清洗規則",
+  "modeExact": "整行完全相符",
+  "cleanOptions": "清洗與排除",
   "optSerial": "去序號（1. 2、 ① #3）",
   "optEmoji": "去 emoji 與標點",
-  "optFullwidth": "全形轉半形／小寫",
+  "optFullwidth": "忽略大小寫與全半形",
   "optPhone": "電話去橫線與空白",
   "optNotes": "去 +1、已匯等備註",
   "optParens": "忽略所有括號內文字",
@@ -1419,6 +1417,10 @@ const zhTW = {
   "toastSampleLoaded": "已載入台灣團購範例",
   "toastShareCopied": "已複製工具連結",
   "toastRestored": "已復原上一筆內容",
+  "toastPastedA": "已貼上到 A 名單",
+  "toastPastedB": "已貼上到 B 名單",
+  "toastPasteEmpty": "剪貼簿目前沒有文字",
+  "toastPasteFallback": "請長按輸入框或按 Ctrl+V 貼上",
   "lineTag": "第 {n} 行",
   "linesTag": "第 {s} 行",
   "dupWarn": "有重複",
@@ -1433,13 +1435,14 @@ const zhTW = {
   "countMsg": "（共 {n} 筆）",
   "countPill": "{n} 筆",
   "countClean": "啟用 {active} 項",
-  "invariantText": "A {a} 筆 = 已對上 {m} + 僅 A {oa} ｜ B {b} 筆 = 已對上 {m} + 僅 B {ob}"
+  "invariantText": "A 共 {a} 筆（已對上 {m}、僅 A {oa}）· B 共 {b} 筆（多出 {ob}）"
 };
 
 const zhCN = {
   ...zhTW,
   "name": "简体中文",
   "appTitle": "名单对账器",
+  "appSubtitle": "左贴接龙、右贴汇款，纯本地 1 秒找出谁没付",
   "pastTitle": "历史版本",
   "pastCurrent": "当前版本",
   "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
@@ -1463,6 +1466,7 @@ const zhCN = {
   "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
   "clear": "清除",
   "clearShort": "清空",
+  "pasteShort": "粘贴",
   "checkUpdate": "检查更新并安装",
   "checking": "正在检查…",
   "latest": "已是最新版。",
@@ -1475,11 +1479,11 @@ const zhCN = {
   "modeName": "纯姓名",
   "modePhone3": "手机后三位",
   "modeAcct5": "账号后五位",
-  "modeExact": "整行清洗",
-  "cleanOptions": "清洗规则",
+  "modeExact": "整行完全相符",
+  "cleanOptions": "清洗与排除",
   "optSerial": "去序号（1. 2、 ① #3）",
   "optEmoji": "去 emoji 与标点",
-  "optFullwidth": "全角转半角／小写",
+  "optFullwidth": "忽略大小写与全半角",
   "optPhone": "电话去横线与空格",
   "optNotes": "去 +1、已付等备注",
   "optParens": "忽略所有括号内文字",
@@ -1530,6 +1534,10 @@ const zhCN = {
   "toastSampleLoaded": "已加载示例名单",
   "toastShareCopied": "已复制工具链接",
   "toastRestored": "已恢复内容",
+  "toastPastedA": "已粘贴到 A 名单",
+  "toastPastedB": "已粘贴到 B 名单",
+  "toastPasteEmpty": "剪贴板目前没有文字",
+  "toastPasteFallback": "请长按输入框或按 Ctrl+V 粘贴",
   "lineTag": "第 {n} 行",
   "linesTag": "第 {s} 行",
   "dupWarn": "有重复",
@@ -1544,13 +1552,13 @@ const zhCN = {
   "countMsg": "（共 {n} 条）",
   "countPill": "{n} 条",
   "countClean": "启用 {active} 项",
-  "invariantText": "A {a} 条 = 已匹配 {m} + 仅 A {oa} ｜ B {b} 条 = 已匹配 {m} + 仅 B {ob}"
+  "invariantText": "A 共 {a} 条（已匹配 {m}、仅 A {oa}）· B 共 {b} 条（多出 {ob}）"
 };
 
 const localizedCore = {
   ja: {
     name: "日本語", appTitle: "リスト照合", language: "言語", auto: "自動", help: "使い方", close: "閉じる",
-    clear: "クリア", clearShort: "消去", loadSample: "サンプルを読込", swapLists: "A ↔ B 入替",
+    clear: "クリア", clearShort: "消去", pasteShort: "貼付", loadSample: "サンプルを読込", swapLists: "A ↔ B 入替",
     modeLabel: "照合基準", modeSmart: "スマート", modeName: "氏名", modePhone3: "電話下3桁", modeAcct5: "口座下5桁", modeExact: "行全体",
     tabOnlyA: "Aのみ（未確認）", tabBoth: "両方（完了）", tabOnlyB: "Bのみ（追加）", tabDupes: "重複",
     copyLineOnlyA: "催促文をコピー", copyLineBoth: "完了連絡をコピー", copyLineOnlyB: "確認依頼をコピー", copyLineDupes: "重複確認をコピー",
@@ -1572,7 +1580,7 @@ const localizedCore = {
   },
   ko: {
     name: "한국어", appTitle: "명단 대조기", language: "언어", auto: "자동", help: "도움말", close: "닫기",
-    clear: "지우기", clearShort: "비우기", loadSample: "예시 불러오기", swapLists: "A ↔ B 전환",
+    clear: "지우기", clearShort: "비우기", pasteShort: "붙여넣기", loadSample: "예시 불러오기", swapLists: "A ↔ B 전환",
     modeLabel: "비교 기준", modeSmart: "스마트", modeName: "이름", modePhone3: "전화 끝 3자리", modeAcct5: "계좌 끝 5자리", modeExact: "전체 행",
     tabOnlyA: "A만 있음(미확인)", tabBoth: "양쪽 모두(완료)", tabOnlyB: "B만 있음(추가)", tabDupes: "중복",
     copyLineOnlyA: "안내 메시지 복사", copyLineBoth: "완료 메시지 복사", copyLineOnlyB: "확인 요청 복사", copyLineDupes: "중복 안내 복사",
@@ -1939,9 +1947,15 @@ function detectDelimiter(rawText) {
     return { delimiter: '\t', columns: Math.min(maxTabs, 12) };
   }
   const commaCounts = lines.map(l => splitDelimitedLine(l, ',').length);
-  const maxCommas = Math.max(...commaCounts);
-  if (maxCommas >= 2 && commaCounts.filter(c => c >= 2).length >= 2) {
-    return { delimiter: ',', columns: Math.min(maxCommas, 12) };
+  const multiComma = commaCounts.filter(c => c >= 2);
+  if (multiComma.length >= 2 && multiComma.length / lines.length >= 0.6) {
+    const freq = new Map();
+    for (const c of multiComma) freq.set(c, (freq.get(c) || 0) + 1);
+    let modeCount = 0;
+    for (const n of freq.values()) if (n > modeCount) modeCount = n;
+    if (modeCount / multiComma.length >= 0.7) {
+      return { delimiter: ',', columns: Math.min(Math.max(...multiComma), 12) };
+    }
   }
   return { delimiter: null, columns: 0 };
 }
@@ -1986,6 +2000,10 @@ function extractStandalonePhone3(text, phone, acct5) {
   let scrubbed = text.replace(TIMESTAMP_RE, ' ');
   if (acct5) scrubbed = scrubbed.replace(new RegExp('(?<!\\d)' + acct5 + '(?!\\d)', 'g'), ' ');
   scrubbed = scrubbed.replace(/(?:帳號後五碼|後五碼|末五碼|帳號)[:：\s]*\d{5}/gi, ' ');
+  scrubbed = scrubbed.replace(/(?:nt\$?|twd|\$|￥|¥)\s*\d+/gi, ' ');
+  scrubbed = scrubbed.replace(/(?<!\d)\d+\s*(?:(?:元|塊|圓|\$|份|盒|組|包|罐|瓶|顆|個|袋|箱|打|杯|碗|件|支|條|片|本|張|位|人|名|隻|號|樓|巷|弄|段|室|桌|排|車|歲|年|月|日|天|點|分|秒)|(?:ntd?|twd|kg|g|ml|l|cm|mm|pcs)\b)/gi, ' ');
+  scrubbed = scrubbed.replace(/[+x*]\s*\d+/gi, ' ');
+  scrubbed = scrubbed.replace(/^\s*(?:no\.?\s*\d+|#\d+|\d{1,4}\s*[.、．)）:：])/i, ' ');
   const m = scrubbed.match(/(?<!\d)(\d{3})(?!\d)/);
   return m ? m[1] : '';
 }
@@ -2075,7 +2093,8 @@ function parseList(rawText, options, sideCol) {
     }
 
     const cells = tableInfo.delimiter ? splitDelimitedLine(trimmed, tableInfo.delimiter) : null;
-    const focusedRaw = cells && colIndex >= 0 ? (cells[colIndex] ?? '') : trimmed;
+    const hasExplicitCol = Boolean(cells && colIndex >= 0);
+    const focusedRaw = hasExplicitCol ? (cells[colIndex] ?? '') : trimmed;
 
     let work = focusedRaw;
     if (opts.fullwidth) work = toHalfwidth(work);
@@ -2084,11 +2103,18 @@ function parseList(rawText, options, sideCol) {
     if (opts.stripEmojiPunct) {
       work = stripEmojiAndNoise(work);
     }
-    const phoneInfo = extractPhoneInfo(focusedRaw.length ? work : fullWork, opts.normalizePhone);
-    const phone = phoneInfo.phone || extractPhoneInfo(fullWork, opts.normalizePhone).phone;
-    const acct5 = extractAcct5(focusedRaw.length ? work : fullWork, phone) || extractAcct5(fullWork, phone);
-    const phone3 = phoneInfo.phone3 || extractPhoneInfo(fullWork, opts.normalizePhone).phone3 ||
-      (opts.mode === 'phone3' ? extractStandalonePhone3(fullWork, phone, acct5) : '');
+    const idSource = hasExplicitCol ? work : (focusedRaw.length ? work : fullWork);
+    const phoneInfo = extractPhoneInfo(idSource, opts.normalizePhone);
+    const phone = hasExplicitCol
+      ? phoneInfo.phone
+      : (phoneInfo.phone || extractPhoneInfo(fullWork, opts.normalizePhone).phone);
+    const acct5 = hasExplicitCol
+      ? extractAcct5(idSource, phone)
+      : (extractAcct5(idSource, phone) || extractAcct5(fullWork, phone));
+    const phone3 = hasExplicitCol
+      ? (phoneInfo.phone3 || (opts.mode === 'phone3' ? extractStandalonePhone3(idSource, phone, acct5) : ''))
+      : (phoneInfo.phone3 || extractPhoneInfo(fullWork, opts.normalizePhone).phone3 ||
+        (opts.mode === 'phone3' ? extractStandalonePhone3(fullWork, phone, acct5) : ''));
 
     if (opts.normalizePhone) work = phoneInfo.normalizedText;
     if (opts.stripSerial) work = stripLeadingSerial(work);
@@ -2466,6 +2492,7 @@ const colAWrap = el('colAWrap');
 const colBWrap = el('colBWrap');
 const colA = el('colA');
 const colB = el('colB');
+const matchMode = el('matchMode');
 const ignoreKeywords = el('ignoreKeywords');
 const resultFilter = el('resultFilter');
 const msgPrefix = el('msgPrefix');
@@ -2476,20 +2503,8 @@ const toastText = el('toastText');
 const toastUndo = el('toastUndo');
 
 const optEls = {
-  stripSerial: el('optSerial'),
-  stripEmojiPunct: el('optEmoji'),
-  fullwidth: el('optFullwidth'),
-  normalizePhone: el('optPhone'),
   stripNotes: el('optNotes'),
   stripParens: el('optParens')
-};
-
-const modeButtons = {
-  smart: el('modeSmart'),
-  name: el('modeName'),
-  phone3: el('modePhone3'),
-  acct5: el('modeAcct5'),
-  exact: el('modeExact')
 };
 
 const tabButtons = {
@@ -2578,16 +2593,26 @@ function showVersionBadge() {
   if (activeVer) activeVer.textContent = RELEASE + VERSION_SUFFIX;
 }
 
+function hideToast() {
+  try {
+    if (toastEl.matches?.(':popover-open')) toastEl.hidePopover();
+  } catch {}
+  toastEl.hidden = true;
+  undoSnapshot = null;
+}
+
 function showToast(message, undoData = null) {
   clearTimeout(toastTimer);
   toastText.textContent = message;
   undoSnapshot = undoData;
   toastUndo.hidden = !undoData;
   toastEl.hidden = false;
-  toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
-    undoSnapshot = null;
-  }, undoData ? 5000 : 1850);
+  try {
+    if (typeof toastEl.showPopover === 'function' && !toastEl.matches(':popover-open')) {
+      toastEl.showPopover();
+    }
+  } catch {}
+  toastTimer = setTimeout(hideToast, undoData ? 5000 : 1850);
 }
 
 async function copyText(text) {
@@ -2657,13 +2682,9 @@ function syncControlsFromState() {
   listA.value = state.rawA;
   listB.value = state.rawB;
   ignoreKeywords.value = state.ignoreKeywords;
+  matchMode.value = state.mode;
   for (const [key, box] of Object.entries(optEls)) {
     box.checked = Boolean(state[key]);
-  }
-  for (const [mode, btn] of Object.entries(modeButtons)) {
-    const active = mode === state.mode;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-checked', String(active));
   }
   for (const [tab, btn] of Object.entries(tabButtons)) {
     const active = tab === state.tab;
@@ -2671,7 +2692,7 @@ function syncControlsFromState() {
     btn.setAttribute('aria-selected', String(active));
   }
   msgPrefix.value = activePrefix();
-  const activeCount = Object.keys(optEls).filter(k => state[k]).length;
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length + (state.ignoreKeywords.trim() ? 1 : 0);
   el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
 }
 
@@ -2750,7 +2771,6 @@ function renderResults() {
   el('numDupes').textContent = String(s.dupeTotal);
   el('clearA').disabled = !state.rawA.length;
   el('clearB').disabled = !state.rawB.length;
-  el('clearAll').disabled = !state.rawA.length && !state.rawB.length;
   el('swapLists').disabled = !state.rawA.length && !state.rawB.length;
   el('exportCsv').disabled = s.totalA === 0 && s.totalB === 0;
 
@@ -2850,7 +2870,7 @@ function recompute(persist = true) {
     state.colB = nextColB;
     lastResult = reconcileLists(state.rawA, state.rawB, { ...state });
   }
-  const activeCount = Object.keys(optEls).filter(k => state[k]).length;
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length + (state.ignoreKeywords.trim() ? 1 : 0);
   el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
   renderResults();
   if (persist) saveState();
@@ -2938,15 +2958,13 @@ for (const [key, box] of Object.entries(optEls)) {
   };
 }
 
-// Match mode segmented buttons
-for (const [mode, btn] of Object.entries(modeButtons)) {
-  btn.onclick = () => {
-    if (state.mode === mode) return;
-    state.mode = mode;
-    syncControlsFromState();
-    recompute(true);
-  };
-}
+// Match mode select
+matchMode.onchange = () => {
+  if (!VALID_MODES.has(matchMode.value) || state.mode === matchMode.value) return;
+  state.mode = matchMode.value;
+  syncControlsFromState();
+  recompute(true);
+};
 
 // Tabs
 for (const [tab, btn] of Object.entries(tabButtons)) {
@@ -2965,6 +2983,42 @@ msgPrefix.addEventListener('input', () => {
   saveState();
 });
 
+// Paste helpers (with Undo protection when overwriting existing text)
+async function pasteInto(side) {
+  const words = t();
+  const isA = side === 'A';
+  const target = isA ? listA : listB;
+  try {
+    if (!navigator.clipboard?.readText) throw new Error('no-clipboard');
+    const text = await navigator.clipboard.readText();
+    if (!text || !text.trim()) {
+      showToast(words.toastPasteEmpty);
+      target.focus();
+      return;
+    }
+    const prev = (state.rawA || state.rawB)
+      ? { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB }
+      : null;
+    if (isA) {
+      state.rawA = text.slice(0, 200000);
+      state.colA = 'auto';
+    } else {
+      state.rawB = text.slice(0, 200000);
+      state.colB = 'auto';
+    }
+    resultFilter.value = '';
+    syncControlsFromState();
+    recompute(true);
+    showToast(isA ? words.toastPastedA : words.toastPastedB, prev);
+  } catch {
+    target.focus();
+    showToast(words.toastPasteFallback);
+  }
+}
+
+el('pasteA').onclick = () => pasteInto('A');
+el('pasteB').onclick = () => pasteInto('B');
+
 // Sample / Swap / Clear + Undo
 el('loadSample').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
@@ -2974,6 +3028,7 @@ el('loadSample').onclick = () => {
   state.colA = 'auto';
   state.colB = 'auto';
   state.tab = 'onlyA';
+  resultFilter.value = '';
   syncControlsFromState();
   recompute(true);
   showToast(t().toastSampleLoaded, prev.rawA || prev.rawB ? prev : null);
@@ -2994,6 +3049,7 @@ el('clearA').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
   state.rawA = '';
   state.colA = 'auto';
+  resultFilter.value = '';
   syncControlsFromState();
   recompute(true);
   showToast(t().toastClearedA, prev);
@@ -3004,22 +3060,10 @@ el('clearB').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
   state.rawB = '';
   state.colB = 'auto';
-  syncControlsFromState();
-  recompute(true);
-  showToast(t().toastClearedB, prev);
-};
-
-el('clearAll').onclick = () => {
-  if (!state.rawA && !state.rawB) return;
-  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
-  state.rawA = '';
-  state.rawB = '';
-  state.colA = 'auto';
-  state.colB = 'auto';
   resultFilter.value = '';
   syncControlsFromState();
   recompute(true);
-  showToast(t().toastCleared, prev);
+  showToast(t().toastClearedB, prev);
 };
 
 toastUndo.onclick = () => {
@@ -3064,10 +3108,12 @@ el('copyPlain').onclick = async () => {
   const words = t();
   let lines = [];
   if (state.tab === 'dupes') {
-    lines = [
-      ...view.dupesA.map(g => g.label),
-      ...view.dupesB.map(g => g.label)
-    ];
+    if (view.dupesA.length) {
+      lines.push(words.dupeGroupA, ...view.dupesA.map(g => `${g.label} ×${g.count}`));
+    }
+    if (view.dupesB.length) {
+      lines.push(words.dupeGroupB, ...view.dupesB.map(g => `${g.label} ×${g.count}`));
+    }
   } else if (state.tab === 'both') {
     lines = view.both.map(p => p.a.name || p.a.display);
   } else {
@@ -3101,12 +3147,10 @@ el('exportCsv').onclick = () => {
   showToast(words.toastExported);
 };
 
-// Wire summary toggle id explicitly for crisp keyboard interaction
-el('cleanSettings').addEventListener('toggle', () => saveState());
+// Focus custom prefix input when expanded
 el('msgSettings').addEventListener('toggle', () => {
   if (el('msgSettings').open) msgPrefix.focus();
 });
-el('resultPanel').addEventListener('keydown', () => {});
 
 // Boot
 loadState();

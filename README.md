@@ -1,7 +1,7 @@
 # 名單對帳器 · List Match
 
 - **正式網址：** [https://peterkuo.github.io/list-match/](https://peterkuo.github.io/list-match/)
-- **版本：** `v001 · Beta`
+- **版本：** `v002 · Beta`
 - **公開目錄：** [TaiOne Web Apps 目錄](https://peterkuo.github.io/webApps/)
 
 純本機、零上傳的兩份名單自動清洗與對帳工具，專治台灣團購主、福委、總務、班長面對 **LINE 接龍報名 vs Google 表單／網銀匯款明細** 對不起來的日常痛點。

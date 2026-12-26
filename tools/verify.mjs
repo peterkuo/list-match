@@ -390,3 +390,36 @@ test('matcher supports phone3, acct5, name, exact and CSV column picking', () =>
   assert.ok(csv.startsWith('\uFEFF'));
   assert.equal(m.csvSafeCell('=cmd|test'), '"\'=cmd|test"');
 });
+
+test('matcher isolates explicit column, ignores prices in phone3, and avoids false CSV on chat threads', () => {
+  const m = createRequire(import.meta.url)('../matcher.js');
+
+  // 1. Explicit column selection must not leak phone/acct5 from other columns
+  const colIso = m.reconcileLists(
+    '王小明\t0912345678\t54321\n李大華\t0988777666\t11111',
+    '陳美美\t0912345678\t54321\n李大華\t0999000111\t22222',
+    { mode: 'smart', colA: '0', colB: '0' }
+  );
+  assert.equal(colIso.stats.both, 1);
+  assert.equal(colIso.both[0].a.name, '李大華');
+  assert.equal(colIso.onlyA[0].name, '王小明');
+
+  // 2. phone3 must not treat prices/units like 350元 or 100號 as phone last 3 digits
+  const priceGuard = m.reconcileLists(
+    '王小明 350元\n陳小姐 100號',
+    '林先生 0912-000-350\n張先生 0922-000-100',
+    { mode: 'phone3' }
+  );
+  assert.equal(priceGuard.stats.both, 0);
+  assert.equal(priceGuard.stats.onlyA, 2);
+
+  // 3. Casual LINE chat thread with occasional commas must not trigger CSV mode
+  const chatThread = [
+    '1. 王小明 +1',
+    '2. 陳怡君, 要大份, 加辣',
+    '3. 林佳穎 +2',
+    '4. 張志豪, 不要蔥',
+    '5. 黃美玲 +1'
+  ].join('\n');
+  assert.equal(m.detectDelimiter(chatThread).delimiter, null);
+});
