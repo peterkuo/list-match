@@ -80,3 +80,5 @@ node ..\webapp-kit\tools\stability-smoke.mjs list-match
 
 - 待實機確認 iOS Safari / Android Chrome「加入主畫面」頂端安全區留白、剪貼簿權限與實際貼上 LINE 群組排版。
 - 轉正（移除 Beta）前可再針對 16 個次要語系補齊完整 `helpIntro`/`empty*`/`toast*` 翻譯（Beta 期已完整涵蓋核心按鈕、分頁、安裝說明與 `zh-TW`/`zh-CN`/`en` 全量文案）。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。

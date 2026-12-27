@@ -1,0 +1,3180 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="名單對帳器 (List Match) — 純本機、零上傳的兩份名單自動清洗與對帳工具，專治台灣團購主、福委、總務與班長的接龍／匯款對帳痛點。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="名單對帳器 · List Match">
+  <meta property="og:description" content="貼上兩份混亂名單，純本機自動清洗雜訊、一秒對出待催名單、已完成、多出與重複項，一鍵複製 LINE 催收文字。">
+  <title>名單對帳器 · List Match</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-soft: #f0eee6;
+  --ink: #2c382f;
+  --muted: #566259;
+  --accent: #345747;
+  --accent-hover: #284538;
+  --accent-soft: #e6efe9;
+  --line: #dcdad0;
+  --line-strong: #c7c4b8;
+  --ctrl: #e8e6dd;
+  --only-a: #8c4d19;
+  --only-a-bg: #f8f0e6;
+  --only-a-line: #e4cfb6;
+  --both: #27533f;
+  --both-bg: #ebf3ee;
+  --both-line: #c4dacb;
+  --only-b: #344c69;
+  --only-b-bg: #ecf0f5;
+  --only-b-line: #c8d5e4;
+  --dupes: #7f3434;
+  --dupes-bg: #f7ecec;
+  --dupes-line: #e2c5c5;
+  --radius: 12px;
+  --radius-sm: 9px;
+  --tap-min: 44px;
+  --top-gap: 28px;
+  font: 100%/1.5 system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(24px, 4svh, 48px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(28px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.shell {
+  width: min(100%, 68rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #f5f3ec;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.brand-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.6vw, 1.38rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.meta-line small {
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.byline {
+  user-select: text;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+select {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  font-size: 0.94rem;
+  min-height: var(--tap-min);
+}
+
+#language {
+  min-width: 6.4rem;
+  max-width: 10.5rem;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.icon-btn:hover, .btn-ghost:hover { background: var(--surface-soft); }
+button:active { filter: brightness(0.94); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+/* Action buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  background: var(--ctrl);
+  transition: background-color 140ms ease;
+}
+
+.btn-sample {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--both-line);
+}
+.btn-sample:hover { background: #dae7de; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fffef9;
+  font-weight: 600;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+
+.btn-ghost {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.btn-quiet {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+.btn-quiet:hover {
+  background: var(--ctrl);
+  color: var(--ink);
+}
+
+.btn:disabled, .mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Controls card */
+.controls-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.controls-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.mode-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mode-picker select {
+  background: var(--accent-soft);
+  border-color: var(--both-line);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.quick-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.clean-details {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+
+.clean-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.clean-summary::-webkit-details-marker { display: none; }
+
+.summary-badge {
+  font-size: 0.8rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clean-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 8px 14px;
+  padding: 8px 0 4px;
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.toggle-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.ignore-field {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  padding-top: 2px;
+}
+
+.ignore-field input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+/* Cards & Inputs */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-width: 0;
+}
+
+.inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.input-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 0.96rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.badge-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.badge-a { background: var(--only-a-bg); color: var(--only-a); border: 1px solid var(--only-a-line); }
+.badge-b { background: var(--only-b-bg); color: var(--only-b); border: 1px solid var(--only-b-line); }
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.count-pill {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.mini-btn {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+}
+.mini-btn:hover { background: var(--surface-soft); color: var(--ink); }
+
+.col-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.col-picker[hidden] { display: none; }
+.col-picker select {
+  min-height: 34px;
+  padding: 3px 8px;
+  font-size: 0.85rem;
+}
+
+textarea {
+  width: 100%;
+  min-height: 184px;
+  resize: vertical;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+textarea:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* Results */
+.results-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 10px 12px;
+  min-height: 68px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: start;
+  color: var(--muted);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tab-num {
+  font-size: 1.45rem;
+  line-height: 1.1;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.tab-btn.is-active.tone-only-a {
+  background: var(--only-a-bg);
+  border-color: var(--only-a-line);
+  color: var(--only-a);
+}
+.tab-btn.is-active.tone-only-a .tab-num { color: var(--only-a); }
+
+.tab-btn.is-active.tone-both {
+  background: var(--both-bg);
+  border-color: var(--both-line);
+  color: var(--both);
+}
+.tab-btn.is-active.tone-both .tab-num { color: var(--both); }
+
+.tab-btn.is-active.tone-only-b {
+  background: var(--only-b-bg);
+  border-color: var(--only-b-line);
+  color: var(--only-b);
+}
+.tab-btn.is-active.tone-only-b .tab-num { color: var(--only-b); }
+
+.tab-btn.is-active.tone-dupes {
+  background: var(--dupes-bg);
+  border-color: var(--dupes-line);
+  color: var(--dupes);
+}
+.tab-btn.is-active.tone-dupes .tab-num { color: var(--dupes); }
+
+.results-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0 10px;
+  min-height: var(--tap-min);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+}
+
+.search-box input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-size: 0.94rem;
+  color: var(--ink);
+  outline: none;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.msg-settings {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.msg-settings summary {
+  cursor: pointer;
+  padding: 2px 0;
+  color: var(--accent);
+}
+.msg-settings input {
+  width: 100%;
+  margin-top: 6px;
+  min-height: 40px;
+  padding: 7px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+.result-panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  min-height: 112px;
+}
+
+.result-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 26rem;
+  overflow: auto;
+}
+
+.result-group-head {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  background: var(--dupes-bg);
+  color: var(--dupes);
+  border-bottom: 1px solid var(--dupes-line);
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.result-row:last-child { border-bottom: 0; }
+
+.row-idx {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+  text-align: end;
+}
+
+.row-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row-title {
+  font-weight: 600;
+  font-size: 0.98rem;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.row-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 12rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--surface-soft);
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-match { background: var(--both-bg); color: var(--both); }
+.chip-warn { background: var(--dupes-bg); color: var(--dupes); }
+.chip-line { background: var(--surface-soft); color: var(--muted); }
+
+.empty-state {
+  margin: 0;
+  padding: 30px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.empty-state[hidden] { display: none; }
+
+.results-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding-top: 2px;
+}
+
+.privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Toast (Top Layer popover + zero layout shift) */
+.toast {
+  position: fixed;
+  inset: auto 0 max(20px, env(safe-area-inset-bottom)) 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(92vw, 32rem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fffef9;
+  font-size: 0.92rem;
+  box-shadow: 0 8px 24px rgba(25, 35, 28, 0.22);
+  z-index: 20;
+  pointer-events: auto;
+}
+.toast:popover-open { display: flex; }
+.toast[hidden] { display: none; }
+.toast-undo {
+  min-height: 34px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #f5f3ec;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.toast-undo[hidden] { display: none; }
+
+/* Dialog (Help / Install / History) */
+dialog {
+  color: inherit;
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(38, 45, 41, 0.34); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.2rem; }
+#close {
+  width: 44px;
+  min-width: 44px;
+  background: var(--ctrl);
+  font-size: 1.4rem;
+}
+.help-share-row { margin-block: 12px 8px; }
+.share-btn { width: 100%; }
+.help-tips {
+  padding-inline-start: 1.2rem;
+  margin-block: 6px 14px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.help-tips li { margin-bottom: 4px; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 0.98rem; }
+dialog p { margin-top: 0.25rem; font-size: 0.93rem; }
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 10px 12px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--ctrl);
+  overflow-wrap: anywhere;
+}
+.dialog-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  font-size: 0.9rem;
+}
+.dialog-footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--ctrl); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+/* Release history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; color: inherit; background: var(--ctrl);
+  text-decoration: none; padding: 8px 12px; border-radius: 12px;
+  min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+/* Responsive */
+@media (max-width: 780px) {
+  .inputs-grid { grid-template-columns: 1fr; gap: 10px; }
+  textarea { min-height: 110px; }
+  .mini-btn { min-height: 44px; padding: 6px 11px; }
+  .tabs-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row-chips { max-width: 8rem; }
+}
+
+@media (max-width: 520px) {
+  .topbar { align-items: flex-start; gap: 8px; }
+  .brand-title-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .brand-sub { font-size: 0.82rem; }
+  #language { min-width: 5.5rem; max-width: 7.2rem; padding: 6px; font-size: 0.88rem; }
+  .controls-main { gap: 8px; }
+  .mode-picker { flex: 1 1 100%; justify-content: space-between; }
+  .mode-picker select { flex: 1; }
+  .quick-actions { width: 100%; }
+  .quick-actions .btn { flex: 1 1 auto; }
+  .btn { padding: 8px 11px; font-size: 0.89rem; }
+  .toolbar-actions { width: 100%; }
+  .toolbar-actions .btn-primary { flex: 1 1 100%; }
+  .toolbar-actions .btn-ghost { flex: 1 1 calc(50% - 4px); }
+  .result-row { grid-template-columns: 1.8rem minmax(0, 1fr); }
+  .row-chips { grid-column: 2; justify-content: flex-start; max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="7" x2="9.5" y2="7"></line>
+            <line x1="4" y1="12" x2="9.5" y2="12"></line>
+            <line x1="4" y1="17" x2="8" y2="17"></line>
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="14.5" y1="7" x2="20" y2="7"></line>
+            <polyline points="14.5 14.8 16.6 17 20.2 12.6"></polyline>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 id="appTitle" data-text="appTitle">名單對帳器</h1>
+            <div class="meta-line" dir="ltr">
+              <small id="version">v002 · Beta</small>
+              <span class="meta-dot" aria-hidden="true">·</span>
+              <span class="byline">by TaiOne</span>
+            </div>
+          </div>
+          <p class="brand-sub" data-text="appSubtitle">左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="語言"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M9.6 9.3a2.6 2.6 0 0 1 4.9 1.1c0 1.6-2.5 2-2.5 3.6"></path>
+            <circle cx="12" cy="17.2" r="0.75" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="inputs-grid" aria-label="輸入名單">
+      <div class="card input-card">
+        <div class="card-head">
+          <label for="listA" class="card-title">
+            <span class="badge-letter badge-a">A</span>
+            <span data-text="listATitle">A 名單（報名／接龍）</span>
+          </label>
+          <div class="card-meta">
+            <span id="countA" class="count-pill tabular">0</span>
+            <button id="pasteA" type="button" class="mini-btn" aria-label="貼上 A 名單" data-text="pasteShort">貼上</button>
+            <button id="clearA" type="button" class="mini-btn" aria-label="清除 A 名單" data-text="clearShort">清空</button>
+          </div>
+        </div>
+        <div id="colAWrap" class="col-picker" hidden>
+          <label for="colA" data-text="columnSelect">比對欄位</label>
+          <select id="colA"></select>
+        </div>
+        <textarea id="listA" spellcheck="false" autocomplete="off" data-placeholder="listAPlaceholder" placeholder="貼上 A 名單，每行一筆&#10;例如：1. 王小明 +1 0912-345-678"></textarea>
+      </div>
+
+      <div class="card input-card">
+        <div class="card-head">
+          <label for="listB" class="card-title">
+            <span class="badge-letter badge-b">B</span>
+            <span data-text="listBTitle">B 名單（已匯款／已填表）</span>
+          </label>
+          <div class="card-meta">
+            <span id="countB" class="count-pill tabular">0</span>
+            <button id="pasteB" type="button" class="mini-btn" aria-label="貼上 B 名單" data-text="pasteShort">貼上</button>
+            <button id="clearB" type="button" class="mini-btn" aria-label="清除 B 名單" data-text="clearShort">清空</button>
+          </div>
+        </div>
+        <div id="colBWrap" class="col-picker" hidden>
+          <label for="colB" data-text="columnSelect">比對欄位</label>
+          <select id="colB"></select>
+        </div>
+        <textarea id="listB" spellcheck="false" autocomplete="off" data-placeholder="listBPlaceholder" placeholder="貼上 B 名單，每行一筆（支援 Excel／表單多欄貼上）"></textarea>
+      </div>
+    </section>
+
+    <section class="controls-card" aria-label="比對設定與快速操作">
+      <div class="controls-main">
+        <label class="mode-picker" for="matchMode">
+          <span class="field-label" data-text="modeLabel">比對基準</span>
+          <select id="matchMode">
+            <option value="smart" data-text="modeSmart">自動智慧</option>
+            <option value="name" data-text="modeName">純姓名</option>
+            <option value="phone3" data-text="modePhone3">手機末三碼</option>
+            <option value="acct5" data-text="modeAcct5">帳號後五碼</option>
+            <option value="exact" data-text="modeExact">整行完全相符</option>
+          </select>
+        </label>
+        <div class="quick-actions">
+          <button id="loadSample" type="button" class="btn btn-sample">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="4" rx="1"></rect>
+              <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+              <line x1="8" y1="16" x2="13" y2="16"></line>
+            </svg>
+            <span data-text="loadSample">載入台灣團購範例</span>
+          </button>
+          <button id="swapLists" type="button" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="17 2 21 6 17 10"></polyline>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <polyline points="7 22 3 18 7 14"></polyline>
+              <line x1="21" y1="18" x2="3" y2="18"></line>
+            </svg>
+            <span data-text="swapLists">對調 A ↔ B</span>
+          </button>
+        </div>
+      </div>
+
+      <details id="cleanSettings" class="clean-details">
+        <summary class="clean-summary">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <circle cx="9" cy="7" r="2" fill="var(--surface)"></circle>
+            <circle cx="15" cy="12" r="2" fill="var(--surface)"></circle>
+            <circle cx="10" cy="17" r="2" fill="var(--surface)"></circle>
+          </svg>
+          <span data-text="cleanOptions">清洗與排除</span>
+          <small id="cleanActiveCount" class="summary-badge"></small>
+        </summary>
+        <div class="clean-grid">
+          <label class="toggle-item"><input type="checkbox" id="optNotes" checked><span data-text="optNotes">去 +1、已匯等備註</span></label>
+          <label class="toggle-item"><input type="checkbox" id="optParens"><span data-text="optParens">忽略所有括號內文字</span></label>
+          <label class="ignore-field">
+            <span data-text="ignoreLabel">排除含此關鍵字的行（逗號分隔）</span>
+            <input type="text" id="ignoreKeywords" placeholder="姓名, 接龍區" autocomplete="off">
+          </label>
+        </div>
+      </details>
+    </section>
+
+    <section class="card results-card" aria-label="對帳結果">
+      <div class="tabs-bar" role="tablist">
+        <button id="tabOnlyA" type="button" class="tab-btn is-active tone-only-a" role="tab" aria-selected="true" data-tab="onlyA">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 14"></polyline>
+            </svg>
+            <span data-text="tabOnlyA">僅在 A（待催）</span>
+          </span>
+          <strong id="numOnlyA" class="tab-num tabular">0</strong>
+        </button>
+
+        <button id="tabBoth" type="button" class="tab-btn tone-both" role="tab" aria-selected="false" data-tab="both">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="8.5 12.4 10.9 14.8 15.8 9.6"></polyline>
+            </svg>
+            <span data-text="tabBoth">兩邊都有（完成）</span>
+          </span>
+          <strong id="numBoth" class="tab-num tabular">0</strong>
+        </button>
+
+        <button id="tabOnlyB" type="button" class="tab-btn tone-only-b" role="tab" aria-selected="false" data-tab="onlyB">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span data-text="tabOnlyB">僅在 B（多出）</span>
+          </span>
+          <strong id="numOnlyB" class="tab-num tabular">0</strong>
+        </button>
+
+        <button id="tabDupes" type="button" class="tab-btn tone-dupes" role="tab" aria-selected="false" data-tab="dupes">
+          <span class="tab-label">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+              <path d="M4 16V6a2 2 0 0 1 2-2h10"></path>
+            </svg>
+            <span data-text="tabDupes">內部重複</span>
+          </span>
+          <strong id="numDupes" class="tab-num tabular">0</strong>
+        </button>
+      </div>
+
+      <div class="results-toolbar">
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input type="search" id="resultFilter" data-placeholder="filterPlaceholder" placeholder="篩選姓名、末三碼或關鍵字…" autocomplete="off">
+        </label>
+        <div class="toolbar-actions">
+          <button id="copyLineMsg" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyLineLabel" data-text="copyLineOnlyA">複製 LINE 催收文字</span>
+          </button>
+          <button id="copyPlain" type="button" class="btn btn-ghost">
+            <span data-text="copyPlain">僅複製名單</span>
+          </button>
+          <button id="exportCsv" type="button" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <path d="M4 19h16"></path>
+            </svg>
+            <span data-text="exportCsv">匯出 CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <details id="msgSettings" class="msg-settings">
+        <summary data-text="msgPrefixSummary">自訂 LINE 訊息開頭語</summary>
+        <input type="text" id="msgPrefix" autocomplete="off">
+      </details>
+
+      <div id="resultPanel" class="result-panel" role="tabpanel">
+        <ul id="resultList" class="result-list"></ul>
+        <p id="resultEmpty" class="empty-state"></p>
+      </div>
+
+      <footer class="results-footer">
+        <span id="invariantNote" class="tabular"></span>
+        <span class="privacy-pill">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+          <span data-text="localOnly">純本機處理 · 零上傳</span>
+        </span>
+      </footer>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">復原</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" aria-label="關閉">×</button>
+    </form>
+
+    <div class="help-share-row">
+      <button id="shareLink" type="button" class="btn btn-ghost share-btn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line>
+          <line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line>
+        </svg>
+        <span data-text="shareTool">分享此工具連結</span>
+      </button>
+    </div>
+
+    <p data-text="helpIntro"></p>
+    <ul class="help-tips">
+      <li data-text="helpTip1"></li>
+      <li data-text="helpTip2"></li>
+      <li data-text="helpTip3"></li>
+    </ul>
+
+    <p data-text="fixedVersion"></p>
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const enBase = {
+  "name": "English",
+  "appTitle": "List Match",
+  "appSubtitle": "Paste sign-ups on the left and payments on the right — find who hasn’t paid in 1 second, 100% locally.",
+  "pastTitle": "Version history",
+  "pastCurrent": "Current version",
+  "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+  "openPast": "Open",
+  "savePast": "Download",
+  "pastAll": "Show all versions",
+  "pastLoading": "Loading…",
+  "pastEmpty": "No earlier versions available.",
+  "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+  "language": "Language",
+  "auto": "Automatic",
+  "help": "Help",
+  "close": "Close",
+  "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+  "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+  "download": "Download offline HTML",
+  "browserUpdates": "Your browser checks for updates when you open this page.",
+  "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+  "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+  "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+  "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+  "clear": "Clear",
+  "clearShort": "Clear",
+  "pasteShort": "Paste",
+  "checkUpdate": "Check for updates and install",
+  "checking": "Checking…",
+  "latest": "Already up to date.",
+  "updated": "Update saved. It will apply next time you open the app.",
+  "updateFailed": "Update failed. Try again when online.",
+  "loadSample": "Load sample lists",
+  "swapLists": "Swap A ↔ B",
+  "modeLabel": "Match by",
+  "modeSmart": "Smart",
+  "modeName": "Name",
+  "modePhone3": "Phone last 3",
+  "modeAcct5": "Acct last 5",
+  "modeExact": "Exact line",
+  "cleanOptions": "Cleaning & exclusions",
+  "optSerial": "Strip serial numbers (1. 2、 ① #3)",
+  "optEmoji": "Strip emoji & punctuation",
+  "optFullwidth": "Ignore case & full/halfwidth",
+  "optPhone": "Normalize phone numbers",
+  "optNotes": "Strip +1 & status notes",
+  "optParens": "Ignore all parenthesized text",
+  "ignoreLabel": "Skip lines containing (comma-separated)",
+  "ignorePlaceholder": "Name, header",
+  "listATitle": "List A (Sign-ups / Thread)",
+  "listBTitle": "List B (Paid / Form)",
+  "listAPlaceholder": "Paste List A, one entry per line\ne.g. 1. Alex Chen +1 0912-345-678",
+  "listBPlaceholder": "Paste List B, one entry per line (supports Excel / CSV columns)",
+  "columnSelect": "Column",
+  "colAuto": "Auto detect",
+  "colPrefix": "Col",
+  "tabOnlyA": "Only in A (Pending)",
+  "tabBoth": "Matched (Done)",
+  "tabOnlyB": "Only in B (Extra)",
+  "tabDupes": "Duplicates",
+  "filterPlaceholder": "Filter name, code or keyword…",
+  "copyLineOnlyA": "Copy follow-up message",
+  "copyLineBoth": "Copy matched list message",
+  "copyLineOnlyB": "Copy extra list message",
+  "copyLineDupes": "Copy duplicate check message",
+  "copyPlain": "Copy names only",
+  "exportCsv": "Export CSV",
+  "msgPrefixSummary": "Customize message header",
+  "prefixOnlyA": "The following members have not confirmed yet. Please help double-check:",
+  "prefixBoth": "The following members are confirmed. Thank you:",
+  "prefixOnlyB": "These entries are not in List A. Please help verify:",
+  "prefixDupes": "These entries appear multiple times. Please confirm quantities:",
+  "localOnly": "Local only · Zero upload",
+  "undo": "Undo",
+  "shareTool": "Share tool link",
+  "helpIntro": "Paste two messy lists (such as chat sign-ups vs payment or form exports). All cleaning and matching run locally in your browser with zero uploads.",
+  "helpTip1": "Smart mode matches by normalized phone first, then name, full line, 5-digit account tail, and 3-digit phone tail—preserving exact 1-to-1 counts.",
+  "helpTip2": "When pasting tab- or comma-separated spreadsheet rows, pick the exact column above either box if auto-detection isn’t enough.",
+  "helpTip3": "Your lists are saved only in this browser’s local storage. Share copies only the clean tool URL, never your data.",
+  "emptyNoData": "Paste both lists above, or click “Load sample lists” to try it in one second.",
+  "emptyOnlyA": "Great — every entry in List A is matched!",
+  "emptyBoth": "No matched entries yet.",
+  "emptyOnlyB": "No extra entries in List B.",
+  "emptyDupes": "No internal duplicates found in either list.",
+  "emptyFiltered": "No entries match your filter.",
+  "toastCopiedLine": "Copied formatted message",
+  "toastCopiedPlain": "Copied plain list",
+  "toastNothingCopy": "Nothing to copy in this tab",
+  "toastExported": "CSV exported",
+  "toastCleared": "Lists cleared",
+  "toastClearedA": "List A cleared",
+  "toastClearedB": "List B cleared",
+  "toastSwapped": "Swapped List A and List B",
+  "toastSampleLoaded": "Sample lists loaded",
+  "toastShareCopied": "Tool link copied",
+  "toastRestored": "Restored previous lists",
+  "toastPastedA": "Pasted into List A",
+  "toastPastedB": "Pasted into List B",
+  "toastPasteEmpty": "Clipboard is empty",
+  "toastPasteFallback": "Press Ctrl+V or long-press the box to paste",
+  "lineTag": "L{n}",
+  "linesTag": "L{s}",
+  "dupWarn": "Dup",
+  "noKeyWarn": "No key",
+  "dupeGroupA": "List A internal duplicates",
+  "dupeGroupB": "List B internal duplicates",
+  "matchPhone": "Phone",
+  "matchName": "Name",
+  "matchExact": "Line",
+  "matchAcct5": "Acct 5",
+  "matchPhone3": "Phone 3",
+  "countMsg": "({n} total)",
+  "countPill": "{n}",
+  "countClean": "{active} on",
+  "invariantText": "A: {a} ({m} matched, {oa} pending) · B: {b} ({ob} extra)"
+};
+
+const zhTW = {
+  ...enBase,
+  "name": "繁體中文",
+  "appTitle": "名單對帳器",
+  "appSubtitle": "左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付",
+  "pastTitle": "歷史版本",
+  "pastCurrent": "目前版本",
+  "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+  "openPast": "開啟",
+  "savePast": "下載",
+  "pastAll": "顯示全部版本",
+  "pastLoading": "載入中…",
+  "pastEmpty": "目前沒有可用的舊版。",
+  "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+  "language": "語言",
+  "auto": "自動偵測",
+  "help": "使用說明",
+  "close": "關閉",
+  "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+  "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+  "download": "下載離線版 HTML",
+  "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+  "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+  "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+  "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+  "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+  "clear": "清除",
+  "clearShort": "清空",
+  "pasteShort": "貼上",
+  "checkUpdate": "檢查更新並安裝",
+  "checking": "檢查中…",
+  "latest": "已是最新版。",
+  "updated": "新版已下載，下次開啟時生效。",
+  "updateFailed": "更新失敗，請確認連線後再試。",
+  "loadSample": "載入台灣團購範例",
+  "swapLists": "對調 A ↔ B",
+  "modeLabel": "比對基準",
+  "modeSmart": "自動智慧",
+  "modeName": "純姓名",
+  "modePhone3": "手機末三碼",
+  "modeAcct5": "帳號後五碼",
+  "modeExact": "整行完全相符",
+  "cleanOptions": "清洗與排除",
+  "optSerial": "去序號（1. 2、 ① #3）",
+  "optEmoji": "去 emoji 與標點",
+  "optFullwidth": "忽略大小寫與全半形",
+  "optPhone": "電話去橫線與空白",
+  "optNotes": "去 +1、已匯等備註",
+  "optParens": "忽略所有括號內文字",
+  "ignoreLabel": "排除含此關鍵字的行（逗號分隔）",
+  "ignorePlaceholder": "姓名, 接龍區",
+  "listATitle": "A 名單（報名／接龍）",
+  "listBTitle": "B 名單（已匯款／已填表）",
+  "listAPlaceholder": "貼上 A 名單，每行一筆\n例如：1. 王小明 +1 0912-345-678",
+  "listBPlaceholder": "貼上 B 名單，每行一筆（支援 Excel／Google 表單多欄貼上）",
+  "columnSelect": "比對欄位",
+  "colAuto": "自動偵測",
+  "colPrefix": "第",
+  "tabOnlyA": "僅在 A（待催）",
+  "tabBoth": "兩邊都有（完成）",
+  "tabOnlyB": "僅在 B（多出）",
+  "tabDupes": "內部重複",
+  "filterPlaceholder": "篩選姓名、末三碼或關鍵字…",
+  "copyLineOnlyA": "複製 LINE 催收文字",
+  "copyLineBoth": "複製已完成名單文字",
+  "copyLineOnlyB": "複製待確認名單文字",
+  "copyLineDupes": "複製重複項提醒文字",
+  "copyPlain": "僅複製名單",
+  "exportCsv": "匯出 CSV",
+  "msgPrefixSummary": "自訂 LINE 訊息開頭語",
+  "prefixOnlyA": "以下夥伴尚未確認，麻煩協助核對一下喔：",
+  "prefixBoth": "以下夥伴已完成確認，感謝大家：",
+  "prefixOnlyB": "以下名單不在原接龍中，麻煩協助確認姓名或備註：",
+  "prefixDupes": "以下名單有重複登記情形，麻煩協助確認數量：",
+  "localOnly": "純本機處理 · 零上傳",
+  "undo": "復原",
+  "shareTool": "分享此工具連結",
+  "helpIntro": "專治 LINE 接龍與表單／匯款明細對不起來。所有清洗與比對 100% 在本機瀏覽器完成，絕不上傳任何個資。",
+  "helpTip1": "「自動智慧」依序比對：完整手機 → 姓名 → 整行文字 → 帳號後五碼 → 手機末三碼，並嚴格採 1 對 1 配對，不遺漏任何一筆。",
+  "helpTip2": "從 Excel 或 Google 試算表貼上多欄資料時，上方會自動出現「比對欄位」選單，可精準指定欄位。",
+  "helpTip3": "名單僅儲存在此瀏覽器本機；點擊「分享此工具連結」只會複製純網址，絕不包含你的名單內容。",
+  "emptyNoData": "請在上方貼上兩份名單，或點「載入台灣團購範例」1 秒體驗。",
+  "emptyOnlyA": "太好了，A 名單已全部對上！",
+  "emptyBoth": "目前還沒有兩邊都有的項目。",
+  "emptyOnlyB": "B 名單沒有多出項目。",
+  "emptyDupes": "兩份名單皆沒有內部重複項目。",
+  "emptyFiltered": "沒有符合篩選條件的項目。",
+  "toastCopiedLine": "已複製 LINE 訊息",
+  "toastCopiedPlain": "已複製純名單",
+  "toastNothingCopy": "目前分頁沒有可複製的項目",
+  "toastExported": "已匯出 CSV",
+  "toastCleared": "已清空兩份名單",
+  "toastClearedA": "已清空 A 名單",
+  "toastClearedB": "已清空 B 名單",
+  "toastSwapped": "已對調 A 與 B 名單",
+  "toastSampleLoaded": "已載入台灣團購範例",
+  "toastShareCopied": "已複製工具連結",
+  "toastRestored": "已復原上一筆內容",
+  "toastPastedA": "已貼上到 A 名單",
+  "toastPastedB": "已貼上到 B 名單",
+  "toastPasteEmpty": "剪貼簿目前沒有文字",
+  "toastPasteFallback": "請長按輸入框或按 Ctrl+V 貼上",
+  "lineTag": "第 {n} 行",
+  "linesTag": "第 {s} 行",
+  "dupWarn": "有重複",
+  "noKeyWarn": "無比對鍵",
+  "dupeGroupA": "【A 名單內部重複】",
+  "dupeGroupB": "【B 名單內部重複】",
+  "matchPhone": "手機",
+  "matchName": "姓名",
+  "matchExact": "整行",
+  "matchAcct5": "後五碼",
+  "matchPhone3": "末三碼",
+  "countMsg": "（共 {n} 筆）",
+  "countPill": "{n} 筆",
+  "countClean": "啟用 {active} 項",
+  "invariantText": "A 共 {a} 筆（已對上 {m}、僅 A {oa}）· B 共 {b} 筆（多出 {ob}）"
+};
+
+const zhCN = {
+  ...zhTW,
+  "name": "简体中文",
+  "appTitle": "名单对账器",
+  "appSubtitle": "左贴接龙、右贴汇款，纯本地 1 秒找出谁没付",
+  "pastTitle": "历史版本",
+  "pastCurrent": "当前版本",
+  "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+  "openPast": "打开",
+  "savePast": "下载",
+  "pastAll": "显示全部版本",
+  "pastLoading": "正在加载…",
+  "pastEmpty": "暂无可用的旧版。",
+  "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+  "language": "语言",
+  "auto": "自动检测",
+  "help": "使用说明",
+  "close": "关闭",
+  "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+  "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+  "download": "下载离线版 HTML",
+  "browserUpdates": "浏览器每次打开时自动检查并更新。",
+  "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+  "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+  "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+  "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+  "clear": "清除",
+  "clearShort": "清空",
+  "pasteShort": "粘贴",
+  "checkUpdate": "检查更新并安装",
+  "checking": "正在检查…",
+  "latest": "已是最新版。",
+  "updated": "新版已下载，下次打开时生效。",
+  "updateFailed": "更新失败，请检查网络后重试。",
+  "loadSample": "加载团购示例",
+  "swapLists": "对调 A ↔ B",
+  "modeLabel": "比对依据",
+  "modeSmart": "自动智能",
+  "modeName": "纯姓名",
+  "modePhone3": "手机后三位",
+  "modeAcct5": "账号后五位",
+  "modeExact": "整行完全相符",
+  "cleanOptions": "清洗与排除",
+  "optSerial": "去序号（1. 2、 ① #3）",
+  "optEmoji": "去 emoji 与标点",
+  "optFullwidth": "忽略大小写与全半角",
+  "optPhone": "电话去横线与空格",
+  "optNotes": "去 +1、已付等备注",
+  "optParens": "忽略所有括号内文字",
+  "ignoreLabel": "排除含此关键字的行（逗号分隔）",
+  "listATitle": "A 名单（报名／接龙）",
+  "listBTitle": "B 名单（已付款／已填表）",
+  "listAPlaceholder": "粘贴 A 名单，每行一条",
+  "listBPlaceholder": "粘贴 B 名单，每行一条（支持表格多列粘贴）",
+  "columnSelect": "比对列",
+  "colAuto": "自动检测",
+  "tabOnlyA": "仅在 A（待催）",
+  "tabBoth": "两边都有（完成）",
+  "tabOnlyB": "仅在 B（多出）",
+  "tabDupes": "内部重复",
+  "filterPlaceholder": "筛选姓名、尾号或关键字…",
+  "copyLineOnlyA": "复制催收消息",
+  "copyLineBoth": "复制已完成消息",
+  "copyLineOnlyB": "复制待确认消息",
+  "copyLineDupes": "复制重复提醒",
+  "copyPlain": "仅复制名单",
+  "exportCsv": "导出 CSV",
+  "msgPrefixSummary": "自定义消息开头语",
+  "prefixOnlyA": "以下伙伴尚未确认，麻烦协助核对一下：",
+  "prefixBoth": "以下伙伴已完成确认，感谢大家：",
+  "prefixOnlyB": "以下名单不在原接龙中，请协助确认：",
+  "prefixDupes": "以下名单有重复登记，请协助确认数量：",
+  "localOnly": "纯本地处理 · 零上传",
+  "undo": "撤销",
+  "shareTool": "分享工具链接",
+  "helpIntro": "在浏览器本地清洗并比对两份混乱名单，零上传保护隐私。",
+  "helpTip1": "“自动智能”按手机号、姓名、整行、账号后五位、手机后三位依次 1 对 1 配对。",
+  "helpTip2": "粘贴多列表格时，可选择指定比对列。",
+  "helpTip3": "数据仅保存于本地浏览器；分享链接不含任何名单内容。",
+  "emptyNoData": "请在上方粘贴两份名单，或点击“加载团购示例”立即体验。",
+  "emptyOnlyA": "太好了，A 名单已全部匹配！",
+  "emptyBoth": "暂无两边都有的项目。",
+  "emptyOnlyB": "B 名单没有多出项目。",
+  "emptyDupes": "两份名单均无内部重复。",
+  "emptyFiltered": "没有符合筛选条件的项目。",
+  "toastCopiedLine": "已复制消息",
+  "toastCopiedPlain": "已复制纯名单",
+  "toastNothingCopy": "当前分页没有可复制的内容",
+  "toastExported": "已导出 CSV",
+  "toastCleared": "已清空两份名单",
+  "toastClearedA": "已清空 A 名单",
+  "toastClearedB": "已清空 B 名单",
+  "toastSwapped": "已对调 A 与 B 名单",
+  "toastSampleLoaded": "已加载示例名单",
+  "toastShareCopied": "已复制工具链接",
+  "toastRestored": "已恢复内容",
+  "toastPastedA": "已粘贴到 A 名单",
+  "toastPastedB": "已粘贴到 B 名单",
+  "toastPasteEmpty": "剪贴板目前没有文字",
+  "toastPasteFallback": "请长按输入框或按 Ctrl+V 粘贴",
+  "lineTag": "第 {n} 行",
+  "linesTag": "第 {s} 行",
+  "dupWarn": "有重复",
+  "noKeyWarn": "无比对键",
+  "dupeGroupA": "【A 名单内部重复】",
+  "dupeGroupB": "【B 名单内部重复】",
+  "matchPhone": "手机",
+  "matchName": "姓名",
+  "matchExact": "整行",
+  "matchAcct5": "后五位",
+  "matchPhone3": "后三位",
+  "countMsg": "（共 {n} 条）",
+  "countPill": "{n} 条",
+  "countClean": "启用 {active} 项",
+  "invariantText": "A 共 {a} 条（已匹配 {m}、仅 A {oa}）· B 共 {b} 条（多出 {ob}）"
+};
+
+const localizedCore = {
+  ja: {
+    name: "日本語", appTitle: "リスト照合", language: "言語", auto: "自動", help: "使い方", close: "閉じる",
+    clear: "クリア", clearShort: "消去", pasteShort: "貼付", loadSample: "サンプルを読込", swapLists: "A ↔ B 入替",
+    modeLabel: "照合基準", modeSmart: "スマート", modeName: "氏名", modePhone3: "電話下3桁", modeAcct5: "口座下5桁", modeExact: "行全体",
+    tabOnlyA: "Aのみ（未確認）", tabBoth: "両方（完了）", tabOnlyB: "Bのみ（追加）", tabDupes: "重複",
+    copyLineOnlyA: "催促文をコピー", copyLineBoth: "完了連絡をコピー", copyLineOnlyB: "確認依頼をコピー", copyLineDupes: "重複確認をコピー",
+    copyPlain: "名前のみコピー", exportCsv: "CSV 出力", localOnly: "端末内処理・送信なし", undo: "戻す", shareTool: "URL を共有",
+    listATitle: "A リスト（申込）", listBTitle: "B リスト（入金・回答）",
+    pastTitle: "バージョン履歴", pastCurrent: "現在のバージョン", openPast: "開く", savePast: "ダウンロード",
+    pastAll: "すべて表示", pastLoading: "読み込み中…", pastEmpty: "旧版はありません。",
+    pastUnavailable: "接続を確認して開き直してください。",
+    installApple: "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    installAndroid: "Chrome の ⋮ メニューから「インストール」または「ホーム画面に追加」。",
+    download: "オフライン版 HTML を保存",
+    browserUpdates: "ブラウザでは開くたびに更新を確認します。",
+    updates: "インストール版は「更新を確認してインストール」を押したときだけ更新されます。",
+    downloadHelp: "現在の版をオフライン用 HTML として保存します。",
+    fixedVersion: "HTML ファイルはオンラインでも自動更新されません。",
+    author: "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    checkUpdate: "更新を確認してインストール", checking: "確認中…", latest: "最新です。",
+    updated: "次回起動時に反映されます。", updateFailed: "更新に失敗しました。"
+  },
+  ko: {
+    name: "한국어", appTitle: "명단 대조기", language: "언어", auto: "자동", help: "도움말", close: "닫기",
+    clear: "지우기", clearShort: "비우기", pasteShort: "붙여넣기", loadSample: "예시 불러오기", swapLists: "A ↔ B 전환",
+    modeLabel: "비교 기준", modeSmart: "스마트", modeName: "이름", modePhone3: "전화 끝 3자리", modeAcct5: "계좌 끝 5자리", modeExact: "전체 행",
+    tabOnlyA: "A만 있음(미확인)", tabBoth: "양쪽 모두(완료)", tabOnlyB: "B만 있음(추가)", tabDupes: "중복",
+    copyLineOnlyA: "안내 메시지 복사", copyLineBoth: "완료 메시지 복사", copyLineOnlyB: "확인 요청 복사", copyLineDupes: "중복 안내 복사",
+    copyPlain: "명단만 복사", exportCsv: "CSV 내보내기", localOnly: "로컬 처리 · 업로드 없음", undo: "실행 취소", shareTool: "도구 링크 공유",
+    listATitle: "A 명단 (신청)", listBTitle: "B 명단 (입금/응답)",
+    pastTitle: "버전 기록", pastCurrent: "현재 버전", openPast: "열기", savePast: "다운로드",
+    pastAll: "전체 보기", pastLoading: "불러오는 중…", pastEmpty: "이전 버전이 없습니다.",
+    pastUnavailable: "인터넷 연결을 확인하세요.",
+    installApple: "Safari에서 공유 → 홈 화면에 추가 → 추가.",
+    installAndroid: "Chrome의 ⋮ 메뉴에서 설치 또는 홈 화면에 추가를 선택하세요.",
+    download: "오프라인 HTML 저장",
+    browserUpdates: "브라우저가 열 때마다 업데이트를 확인합니다.",
+    updates: "설치된 앱은 “업데이트 확인 및 설치”를 눌러야 업데이트됩니다.",
+    downloadHelp: "현재 버전을 오프라인 HTML 파일로 저장합니다.",
+    fixedVersion: "HTML 파일은 자동으로 업데이트되지 않습니다.",
+    author: "TaiOne은 타이완(Taiwan)과 발음이 비슷합니다. 이 작은 도구들이 일상을 조금 더 편하게 해주길 바랍니다.",
+    checkUpdate: "업데이트 확인 및 설치", checking: "확인 중…", latest: "최신 버전입니다.",
+    updated: "다음에 열 때 적용됩니다.", updateFailed: "업데이트에 실패했습니다."
+  },
+  es: {
+    name: "Español", appTitle: "Cotejo de listas", language: "Idioma", auto: "Automático", help: "Ayuda", close: "Cerrar",
+    clear: "Borrar", clearShort: "Limpiar", loadSample: "Cargar ejemplo", swapLists: "Intercambiar A ↔ B",
+    tabOnlyA: "Solo en A", tabBoth: "En ambas", tabOnlyB: "Solo en B", tabDupes: "Duplicados",
+    pastTitle: "Historial de versiones", pastCurrent: "Versión actual", openPast: "Abrir", savePast: "Descargar",
+    pastAll: "Ver todas", pastLoading: "Cargando…", pastEmpty: "Sin versiones anteriores.",
+    pastUnavailable: "Conéctate e inténtalo de nuevo.",
+    installApple: "En Safari, pulsa Compartir → Añadir a pantalla de inicio.",
+    installAndroid: "En Chrome, abre ⋮ y elige Instalar o Añadir a pantalla de inicio.",
+    download: "Descargar HTML sin conexión", browserUpdates: "El navegador busca actualizaciones al abrir.",
+    updates: "En la app instalada usa “Buscar actualizaciones e instalar”.",
+    downloadHelp: "Guarda una copia HTML fija sin conexión.",
+    fixedVersion: "El archivo HTML no se actualiza automáticamente.",
+    checkUpdate: "Buscar actualizaciones e instalar", checking: "Comprobando…", latest: "Al día.",
+    updated: "Se aplicará al abrir de nuevo.", updateFailed: "Error al actualizar."
+  },
+  pt: {
+    name: "Português", appTitle: "Conferência de listas", language: "Idioma", auto: "Automático", help: "Ajuda", close: "Fechar",
+    clear: "Limpar", clearShort: "Limpar", loadSample: "Carregar exemplo", swapLists: "Trocar A ↔ B",
+    tabOnlyA: "Só em A", tabBoth: "Em ambas", tabOnlyB: "Só em B", tabDupes: "Duplicados",
+    pastTitle: "Histórico de versões", pastCurrent: "Versão atual", openPast: "Abrir", savePast: "Baixar",
+    pastAll: "Ver todas", pastLoading: "Carregando…", pastEmpty: "Sem versões anteriores.",
+    pastUnavailable: "Verifique a conexão.",
+    installApple: "No Safari, toque em Compartilhar → Tela de Início.",
+    installAndroid: "No Chrome, abra ⋮ e escolha Instalar ou Adicionar à tela inicial.",
+    download: "Baixar HTML offline", browserUpdates: "O navegador verifica atualizações ao abrir.",
+    updates: "Use “Verificar atualizações e instalar” no app instalado.",
+    downloadHelp: "Salva uma cópia HTML offline fixa.",
+    fixedVersion: "O arquivo HTML nunca se atualiza sozinho.",
+    checkUpdate: "Verificar atualizações e instalar", checking: "Verificando…", latest: "Atualizado.",
+    updated: "Será aplicado na próxima abertura.", updateFailed: "Falha ao atualizar."
+  },
+  fr: {
+    name: "Français", appTitle: "Comparateur de listes", language: "Langue", auto: "Automatique", help: "Aide", close: "Fermer",
+    clear: "Effacer", clearShort: "Vider", loadSample: "Charger l’exemple", swapLists: "Inverser A ↔ B",
+    tabOnlyA: "Uniquement A", tabBoth: "Communs", tabOnlyB: "Uniquement B", tabDupes: "Doublons",
+    pastTitle: "Historique", pastCurrent: "Version actuelle", openPast: "Ouvrir", savePast: "Télécharger",
+    pastAll: "Tout afficher", pastLoading: "Chargement…", pastEmpty: "Aucune ancienne version.",
+    pastUnavailable: "Vérifiez la connexion.",
+    installApple: "Dans Safari : Partager → Sur l’écran d’accueil.",
+    installAndroid: "Dans Chrome : ⋮ → Installer ou Ajouter à l’écran d’accueil.",
+    download: "Télécharger HTML hors ligne", browserUpdates: "Le navigateur vérifie les mises à jour à l’ouverture.",
+    updates: "Utilisez « Vérifier et installer » dans l’application installée.",
+    downloadHelp: "Enregistre une copie HTML hors ligne fixe.",
+    fixedVersion: "Ce fichier HTML ne se met pas à jour automatiquement.",
+    checkUpdate: "Vérifier et installer", checking: "Vérification…", latest: "À jour.",
+    updated: "Actif au prochain lancement.", updateFailed: "Échec de la mise à jour."
+  },
+  de: {
+    name: "Deutsch", appTitle: "Listenabgleich", language: "Sprache", auto: "Automatisch", help: "Hilfe", close: "Schließen",
+    clear: "Löschen", clearShort: "Leeren", loadSample: "Beispiel laden", swapLists: "A ↔ B tauschen",
+    tabOnlyA: "Nur in A", tabBoth: "Übereinstimmung", tabOnlyB: "Nur in B", tabDupes: "Duplikate",
+    copyLineOnlyA: "Nachfass-Nachricht kopieren", copyLineBoth: "Bestätigte kopieren",
+    copyLineOnlyB: "Zusätzliche kopieren", copyLineDupes: "Duplikathinweis kopieren",
+    pastTitle: "Versionsverlauf", pastCurrent: "Aktuelle Version", openPast: "Öffnen", savePast: "Download",
+    pastAll: "Alle anzeigen", pastLoading: "Lädt…", pastEmpty: "Keine älteren Versionen.",
+    pastUnavailable: "Verbindung prüfen und erneut öffnen.",
+    installApple: "In Safari: Teilen → Zum Home-Bildschirm.",
+    installAndroid: "In Chrome: ⋮ → Installieren oder Zum Startbildschirm.",
+    download: "Offline-HTML herunterladen", browserUpdates: "Der Browser prüft beim Öffnen auf Updates.",
+    updates: "In der installierten App „Nach Updates suchen und installieren“ wählen.",
+    downloadHelp: "Speichert eine feste Offline-HTML-Kopie.",
+    fixedVersion: "Die HTML-Datei aktualisiert sich nicht automatisch.",
+    checkUpdate: "Nach Updates suchen und installieren", checking: "Prüfe…", latest: "Aktuell.",
+    updated: "Wird beim nächsten Öffnen aktiv.", updateFailed: "Update fehlgeschlagen."
+  },
+  it: {
+    name: "Italiano", appTitle: "Confronto elenchi", language: "Lingua", auto: "Automatico", help: "Guida", close: "Chiudi",
+    clear: "Cancella", clearShort: "Svuota", loadSample: "Carica esempio", swapLists: "Scambia A ↔ B",
+    tabOnlyA: "Solo in A", tabBoth: "In entrambi", tabOnlyB: "Solo in B", tabDupes: "Duplicati",
+    pastTitle: "Cronologia versioni", pastCurrent: "Versione attuale", openPast: "Apri", savePast: "Scarica",
+    pastAll: "Mostra tutte", pastLoading: "Caricamento…", pastEmpty: "Nessuna versione precedente.",
+    pastUnavailable: "Controlla la connessione.",
+    installApple: "In Safari: Condividi → Aggiungi a Home.",
+    installAndroid: "In Chrome: ⋮ → Installa o Aggiungi a schermata Home.",
+    download: "Scarica HTML offline", browserUpdates: "Il browser controlla gli aggiornamenti all’apertura.",
+    updates: "Nell’app installata usa “Controlla e installa aggiornamenti”.",
+    downloadHelp: "Salva una copia HTML offline fissa.",
+    fixedVersion: "Il file HTML non si aggiorna da solo.",
+    checkUpdate: "Controlla e installa aggiornamenti", checking: "Controllo…", latest: "Aggiornato.",
+    updated: "Attivo alla prossima apertura.", updateFailed: "Aggiornamento non riuscito."
+  },
+  ru: {
+    name: "Русский", appTitle: "Сверка списков", language: "Язык", auto: "Авто", help: "Справка", close: "Закрыть",
+    clear: "Очистить", clearShort: "Сброс", loadSample: "Загрузить пример", swapLists: "Поменять A ↔ B",
+    tabOnlyA: "Только в A", tabBoth: "Совпали", tabOnlyB: "Только в B", tabDupes: "Дубликаты",
+    pastTitle: "История версий", pastCurrent: "Текущая версия", openPast: "Открыть", savePast: "Скачать",
+    pastAll: "Показать все", pastLoading: "Загрузка…", pastEmpty: "Нет старых версий.",
+    pastUnavailable: "Проверьте подключение.",
+    installApple: "В Safari: Поделиться → На экран «Домой».",
+    installAndroid: "В Chrome: ⋮ → Установить или Добавить на главный экран.",
+    download: "Скачать офлайн HTML", browserUpdates: "Браузер проверяет обновления при открытии.",
+    updates: "В установленном приложении нажмите «Проверить и установить».",
+    downloadHelp: "Сохраняет фиксированный офлайн HTML-файл.",
+    fixedVersion: "HTML-файл не обновляется автоматически.",
+    checkUpdate: "Проверить и установить", checking: "Проверка…", latest: "Актуально.",
+    updated: "Обновится при следующем открытии.", updateFailed: "Ошибка обновления."
+  },
+  tr: {
+    name: "Türkçe", appTitle: "Liste Karşılaştırıcı", language: "Dil", auto: "Otomatik", help: "Yardım", close: "Kapat",
+    clear: "Temizle", clearShort: "Sil", loadSample: "Örnek yükle", swapLists: "A ↔ B değiştir",
+    tabOnlyA: "Sadece A", tabBoth: "Eşleşen", tabOnlyB: "Sadece B", tabDupes: "Tekrarlar",
+    pastTitle: "Sürüm geçmişi", pastCurrent: "Geçerli sürüm", openPast: "Aç", savePast: "İndir",
+    pastAll: "Tümünü göster", pastLoading: "Yükleniyor…", pastEmpty: "Eski sürüm yok.",
+    pastUnavailable: "Bağlantıyı kontrol edin.",
+    installApple: "Safari’de Paylaş → Ana Ekrana Ekle.",
+    installAndroid: "Chrome’da ⋮ → Yükle veya Ana ekrana ekle.",
+    download: "Çevrimdışı HTML indir", browserUpdates: "Tarayıcı açılışta güncelleme kontrol eder.",
+    updates: "Yüklü uygulamada “Güncellemeleri kontrol et ve yükle”yi kullanın.",
+    downloadHelp: "Sabit bir çevrimdışı HTML kopyası kaydeder.",
+    fixedVersion: "HTML dosyası kendiliğinden güncellenmez.",
+    checkUpdate: "Güncellemeleri kontrol et ve yükle", checking: "Kontrol ediliyor…", latest: "Güncel.",
+    updated: "Bir sonraki açılışta etkinleşir.", updateFailed: "Güncelleme başarısız."
+  },
+  ar: {
+    name: "العربية", appTitle: "مطابقة القوائم", language: "اللغة", auto: "تلقائي", help: "مساعدة", close: "إغلاق",
+    clear: "مسح", clearShort: "مسح", loadSample: "تحميل مثال", swapLists: "تبديل A ↔ B",
+    modeLabel: "المطابقة حسب", modeSmart: "ذكي", modeName: "الاسم", modePhone3: "آخر 3 أرقام", modeAcct5: "آخر 5 أرقام", modeExact: "السطر الكامل",
+    tabOnlyA: "في A فقط (معلّق)", tabBoth: "متطابق (مكتمل)", tabOnlyB: "في B فقط (إضافي)", tabDupes: "مكرر",
+    copyLineOnlyA: "نسخ رسالة المتابعة", copyLineBoth: "نسخ رسالة المكتملين", copyLineOnlyB: "نسخ رسالة الإضافيين", copyLineDupes: "نسخ تنبيه التكرار",
+    copyPlain: "نسخ الأسماء فقط", exportCsv: "تصدير CSV", localOnly: "محلي بالكامل · دون رفع", undo: "تراجع", shareTool: "مشاركة رابط الأداة",
+    listATitle: "القائمة A (التسجيل)", listBTitle: "القائمة B (الدفع / النموذج)",
+    pastTitle: "سجل الإصدارات", pastCurrent: "الإصدار الحالي", openPast: "فتح", savePast: "تنزيل",
+    pastAll: "عرض الكل", pastLoading: "جارٍ التحميل…", pastEmpty: "لا توجد إصدارات سابقة.",
+    pastUnavailable: "تحقق من الاتصال ثم أعد المحاولة.",
+    installApple: "في Safari اضغط مشاركة ← إضافة إلى الشاشة الرئيسية.",
+    installAndroid: "في Chrome افتح ⋮ واختر التثبيت أو الإضافة إلى الشاشة الرئيسية.",
+    download: "تنزيل ملف HTML دون اتصال", browserUpdates: "يتحقق المتصفح من التحديثات عند الفتح.",
+    updates: "في التطبيق المثبت استخدم «التحقق من التحديثات وتثبيتها».",
+    downloadHelp: "يحفظ نسخة HTML ثابتة تعمل دون اتصال.",
+    fixedVersion: "ملف HTML لا يتحدث تلقائيًا.",
+    checkUpdate: "التحقق من التحديثات وتثبيتها", checking: "جارٍ التحقق…", latest: "أنت على أحدث إصدار.",
+    updated: "سيتم التطبيق عند الفتح التالي.", updateFailed: "فشل التحديث."
+  },
+  hi: {
+    name: "हिन्दी", appTitle: "सूची मिलान", language: "भाषा", auto: "स्वचालित", help: "सहायता", close: "बंद करें",
+    clear: "साफ़ करें", clearShort: "साफ़", loadSample: "उदाहरण लोड करें", swapLists: "A ↔ B बदलें",
+    tabOnlyA: "केवल A में", tabBoth: "दोनों में", tabOnlyB: "केवल B में", tabDupes: "डुप्लीकेट",
+    pastTitle: "संस्करण इतिहास", pastCurrent: "वर्तमान संस्करण", openPast: "खोलें", savePast: "डाउनलोड",
+    pastAll: "सभी दिखाएँ", pastLoading: "लोड हो रहा है…", pastEmpty: "कोई पिछला संस्करण नहीं।",
+    pastUnavailable: "इंटरनेट जाँचें।",
+    installApple: "Safari में शेयर → होम स्क्रीन में जोड़ें।",
+    installAndroid: "Chrome में ⋮ खोलें और इंस्टॉल या होम स्क्रीन चुनें।",
+    download: "ऑफ़लाइन HTML डाउनलोड करें", browserUpdates: "ब्राउज़र खोलने पर अपडेट जाँचता है।",
+    updates: "इंस्टॉल किए गए ऐप में “अपडेट जाँचें और इंस्टॉल करें” चुनें।",
+    downloadHelp: "स्थिर ऑफ़लाइन HTML प्रति सहेजता है।",
+    fixedVersion: "HTML फ़ाइल अपने-आप अपडेट नहीं होती।",
+    checkUpdate: "अपडेट जाँचें और इंस्टॉल करें", checking: "जाँच जारी…", latest: "अप टू डेट है।",
+    updated: "अगली बार खोलने पर लागू होगा।", updateFailed: "अपडेट विफल रहा।"
+  },
+  bn: {
+    name: "বাংলা", appTitle: "তালিকা মিলানো", language: "ভাষা", auto: "স্বয়ংক্রিয়", help: "সহায়তা", close: "বন্ধ করুন",
+    clear: "মুছুন", clearShort: "মুছুন", loadSample: "নমুনা লোড করুন", swapLists: "A ↔ B বদল",
+    tabOnlyA: "শুধু A তে", tabBoth: "উভয় তালিকায়", tabOnlyB: "শুধু B তে", tabDupes: "অনুলিপি",
+    pastTitle: "সংস্করণ ইতিহাস", pastCurrent: "বর্তমান সংস্করণ", openPast: "খুলুন", savePast: "ডাউনলোড",
+    pastAll: "সব দেখান", pastLoading: "লোড হচ্ছে…", pastEmpty: "আগের সংস্করণ নেই।",
+    pastUnavailable: "সংযোগ যাচাই করুন।",
+    installApple: "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন।",
+    installAndroid: "Chrome-এ ⋮ খুলে ইনস্টল বা হোম স্ক্রিন বেছে নিন।",
+    download: "অফলাইন HTML ডাউনলোড করুন", browserUpdates: "ব্রাউজার খোলার সময় আপডেট দেখে।",
+    updates: "ইনস্টল করা অ্যাপে “আপডেট দেখুন ও ইনস্টল করুন” ব্যবহার করুন।",
+    downloadHelp: "একটি স্থির অফলাইন HTML কপি সংরক্ষণ করে।",
+    fixedVersion: "HTML ফাইল নিজে থেকে আপডেট হয় না।",
+    checkUpdate: "আপডেট দেখুন ও ইনস্টল করুন", checking: "যাচাই চলছে…", latest: "সর্বশেষ সংস্করণ।",
+    updated: "পরের বার খুললে কার্যকর হবে।", updateFailed: "আপডেট ব্যর্থ।"
+  },
+  id: {
+    name: "Bahasa Indonesia", appTitle: "Pencocok Daftar", language: "Bahasa", auto: "Otomatis", help: "Bantuan", close: "Tutup",
+    clear: "Hapus", clearShort: "Hapus", loadSample: "Muat contoh", swapLists: "Tukar A ↔ B",
+    tabOnlyA: "Hanya di A", tabBoth: "Cocok", tabOnlyB: "Hanya di B", tabDupes: "Duplikat",
+    pastTitle: "Riwayat versi", pastCurrent: "Versi saat ini", openPast: "Buka", savePast: "Unduh",
+    pastAll: "Tampilkan semua", pastLoading: "Memuat…", pastEmpty: "Belum ada versi lama.",
+    pastUnavailable: "Periksa koneksi Anda.",
+    installApple: "Di Safari: Bagikan → Tambah ke Layar Utama.",
+    installAndroid: "Di Chrome: buka ⋮ → Instal atau Tambahkan ke layar utama.",
+    download: "Unduh HTML offline", browserUpdates: "Browser memeriksa pembaruan saat dibuka.",
+    updates: "Di aplikasi terinstal pilih “Periksa pembaruan dan instal”.",
+    downloadHelp: "Menyimpan salinan HTML offline tetap.",
+    fixedVersion: "File HTML tidak diperbarui otomatis.",
+    checkUpdate: "Periksa pembaruan dan instal", checking: "Memeriksa…", latest: "Sudah terbaru.",
+    updated: "Aktif saat dibuka lagi.", updateFailed: "Gagal memperbarui."
+  },
+  vi: {
+    name: "Tiếng Việt", appTitle: "Đối chiếu danh sách", language: "Ngôn ngữ", auto: "Tự động", help: "Hướng dẫn", close: "Đóng",
+    clear: "Xóa", clearShort: "Xóa", loadSample: "Tải ví dụ", swapLists: "Đổi A ↔ B",
+    tabOnlyA: "Chỉ ở A", tabBoth: "Khớp cả hai", tabOnlyB: "Chỉ ở B", tabDupes: "Trùng lặp",
+    pastTitle: "Lịch sử phiên bản", pastCurrent: "Phiên bản hiện tại", openPast: "Mở", savePast: "Tải xuống",
+    pastAll: "Xem tất cả", pastLoading: "Đang tải…", pastEmpty: "Chưa có bản cũ.",
+    pastUnavailable: "Kiểm tra kết nối.",
+    installApple: "Trong Safari: Chia sẻ → Thêm vào MH chính.",
+    installAndroid: "Trong Chrome: mở ⋮ → Cài đặt hoặc Thêm vào màn hình chính.",
+    download: "Tải HTML ngoại tuyến", browserUpdates: "Trình duyệt kiểm tra cập nhật khi mở.",
+    updates: "Trong ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”.",
+    downloadHelp: "Lưu bản HTML ngoại tuyến cố định.",
+    fixedVersion: "Tệp HTML không tự cập nhật.",
+    checkUpdate: "Kiểm tra và cài đặt bản cập nhật", checking: "Đang kiểm tra…", latest: "Mới nhất.",
+    updated: "Áp dụng ở lần mở tới.", updateFailed: "Cập nhật thất bại."
+  },
+  th: {
+    name: "ไทย", appTitle: "เทียบรายชื่อ", language: "ภาษา", auto: "อัตโนมัติ", help: "วิธีใช้", close: "ปิด",
+    clear: "ล้าง", clearShort: "ล้าง", loadSample: "โหลดตัวอย่าง", swapLists: "สลับ A ↔ B",
+    tabOnlyA: "เฉพาะ A", tabBoth: "ตรงกัน", tabOnlyB: "เฉพาะ B", tabDupes: "รายการซ้ำ",
+    pastTitle: "ประวัติเวอร์ชัน", pastCurrent: "เวอร์ชันปัจจุบัน", openPast: "เปิด", savePast: "ดาวน์โหลด",
+    pastAll: "แสดงทั้งหมด", pastLoading: "กำลังโหลด…", pastEmpty: "ไม่มีเวอร์ชันเก่า",
+    pastUnavailable: "ตรวจสอบการเชื่อมต่อ",
+    installApple: "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม",
+    installAndroid: "ใน Chrome เปิด ⋮ แล้วเลือกติดตั้งหรือเพิ่มลงหน้าจอหลัก",
+    download: "ดาวน์โหลด HTML ออฟไลน์", browserUpdates: "เบราว์เซอร์ตรวจสอบการอัปเดตเมื่อเปิด",
+    updates: "ในแอปที่ติดตั้งให้เลือก “ตรวจสอบและติดตั้งการอัปเดต”",
+    downloadHelp: "บันทึกไฟล์ HTML ออฟไลน์แบบคงที่",
+    fixedVersion: "ไฟล์ HTML ไม่อัปเดตอัตโนมัติ",
+    checkUpdate: "ตรวจสอบและติดตั้งการอัปเดต", checking: "กำลังตรวจสอบ…", latest: "ล่าสุดแล้ว",
+    updated: "มีผลเมื่อเปิดครั้งถัดไป", updateFailed: "อัปเดตไม่สำเร็จ"
+  }
+};
+
+const messages = {
+  en: enBase,
+  'zh-TW': zhTW,
+  'zh-CN': zhCN
+};
+for (const [code, partial] of Object.entries(localizedCore)) {
+  messages[code] = { ...enBase, ...partial };
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure client-side reconciliation engine for messy Taiwanese lists.
+// Zero DOM dependencies so both browser UI and Node tests share exact logic.
+
+const DEFAULT_MATCH_OPTIONS = {
+  mode: 'smart', // 'smart' | 'name' | 'phone3' | 'acct5' | 'exact'
+  stripSerial: true,
+  stripEmojiPunct: true,
+  fullwidth: true,
+  normalizePhone: true,
+  stripNotes: true,
+  stripParens: false,
+  ignoreKeywords: '',
+  colA: 'auto', // 'auto' | '0' | '1' | ...
+  colB: 'auto'
+};
+
+const STATUS_WORDS_RE = /^(?:已匯款?|未匯款?|已轉帳?|未轉帳?|已付款?|未付款?|付清|已填表?|已填|已完成|完成|已確認|確認|面交確認|面交|宅配|超取|店到店|自取|郵寄|現金|候補|備取|取消|保留|重複填表|已加購|加購|ok|done|yes|paid|true|false)$/i;
+const NOTE_PAREN_RE = /[(\[（【]\s*(?:已匯款?|未匯款?|已轉帳?|未轉帳?|已付款?|未付款?|付清|已填表?|已填|已完成|完成|已確認|確認|面交確認|面交|宅配|超取|店到店|自取|郵寄|現金|候補|備取|取消|保留|代買|代購|幫[^)\]）】]{0,14}|加購|重複[^)\]）】]{0,12}|ok|done|paid|後五碼\s*\d{5}|末五碼\s*\d{5}|末三碼\s*\d{3})\s*[)\]）】]/gi;
+const TRAILING_NOTE_RE = /(?:\s+(?:已匯款?|未匯款?|已轉帳?|未轉帳?|已付款?|未付款?|付清|已填表?|已填|已完成|完成|已確認|確認|面交確認|面交|宅配|超取|店到店|自取|郵寄|現金|候補|備取|取消|保留|重複填表|ok|done|paid))+$/gi;
+const TRAILING_QTY_RE = /(?:\s*[+x*]\s*\d+\s*(?:份|盒|組|包|罐|瓶|顆|個|袋|箱|打|杯|碗|件|支|條|片|本|張|位|人|名|隻)?|\s+\d+\s*(?:份|盒|組|包|罐|瓶|顆|個|袋|箱|打|杯|碗|件|支|條|片|本|張|位|人|名))+$/gi;
+const FULL_TW_MOBILE_RE = /(?:\+?886[\s\-.]?|0)9\d{2}[\s\-.]?\d{3}[\s\-.]?\d{3}/g;
+const GENERAL_PHONE_RE = /(?<!\d)0\d{1,3}[\s\-.]\d{3,4}[\s\-.]\d{3,4}(?!\d)/g;
+const EXPLICIT_ACCT5_RE = /(?:帳號後五碼|轉帳後五碼?|匯款後五碼?|帳號末五碼?|後五碼|末五碼|帳號)[:：\s]*(\d{5})(?!\d)/i;
+const EXPLICIT_PHONE3_RE = /(?:手機末三碼?|手機後三碼?|末三碼|後三碼|尾三碼|尾碼|手機|tel|phone)[:：\s]*(\d{3})(?!\d)/i;
+const TIMESTAMP_RE = /\b\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}(?:\s+(?:上午|下午|am|pm)?\s*\d{1,2}:\d{2}(?::\d{2})?)?\b/gi;
+const EMAIL_RE = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
+const URL_RE = /https?:\/\/\S+/gi;
+const EMOJI_RE = /(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[\uFE0E\uFE0F\u200D\u20E3]|[\u{1F1E6}-\u{1F1FF}]|[\u{1F3FB}-\u{1F3FF}]|[✓✔✕✖✗✘★☆♥❤♡♪♫☺☻☼♦♣♠])+/gu;
+const SEPARATOR_ONLY_RE = /^[\s\-_=*~·•.。,，;；:：|/\\+]+$/;
+const CIRCLED_NUM_RE = /^[\u2460-\u2473\u2474-\u2487\u2488-\u249B\u24EA\u2776-\u277F]+\s*/;
+
+function toHalfwidth(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code === 0x3000) out += ' ';
+    else if (code >= 0xFF01 && code <= 0xFF5E) out += String.fromCharCode(code - 0xFEE0);
+    else out += text[i];
+  }
+  return out
+    .replace(/[－–—−‐‑]/g, '-')
+    .replace(/＋/g, '+')
+    .replace(/×/g, 'x')
+    .replace(/＊/g, '*');
+}
+
+function stripLeadingSerial(text) {
+  let s = text.trimStart();
+  s = s.replace(CIRCLED_NUM_RE, '');
+  s = s.replace(/^(?:no\.?\s*\d{1,4}[\s.:：)\]-]*|#\d{1,4}[\s.:：)\]-]*|第\s*\d{1,4}\s*[位筆號名個人組][\s.:：)\]-]*)/i, '');
+  s = s.replace(/^\d{1,4}\s*[.、．)）:：]\s*/, '');
+  s = s.replace(/^\d{1,3}\s*-\s+(?=\S)/, '');
+  s = s.replace(/^\d{1,3}\s+(?=[\p{Script=Han}A-Za-z])/u, '');
+  s = s.replace(/^[•·▪▸►◦◆◇▶▷○●◎\-*+]\s+/, '');
+  return s.trim();
+}
+
+function stripEmojiAndNoise(text) {
+  return text.replace(EMOJI_RE, ' ');
+}
+
+function stripPunctuation(text, keepHyphen) {
+  const re = keepHyphen
+    ? /[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}A-Za-z0-9\s\-]/gu
+    : /[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}A-Za-z0-9\s]/gu;
+  return text.replace(re, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function splitDelimitedLine(line, delimiter) {
+  const cells = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      cells.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function detectDelimiter(rawText) {
+  const lines = String(rawText || '').split(/\r\n|\n|\r/).filter(l => l.trim() && !SEPARATOR_ONLY_RE.test(l));
+  if (!lines.length) return { delimiter: null, columns: 0 };
+  const tabCounts = lines.map(l => splitDelimitedLine(l, '\t').length);
+  const maxTabs = Math.max(...tabCounts);
+  if (maxTabs >= 2 && tabCounts.filter(c => c >= 2).length >= Math.min(2, lines.length)) {
+    return { delimiter: '\t', columns: Math.min(maxTabs, 12) };
+  }
+  const commaCounts = lines.map(l => splitDelimitedLine(l, ',').length);
+  const multiComma = commaCounts.filter(c => c >= 2);
+  if (multiComma.length >= 2 && multiComma.length / lines.length >= 0.6) {
+    const freq = new Map();
+    for (const c of multiComma) freq.set(c, (freq.get(c) || 0) + 1);
+    let modeCount = 0;
+    for (const n of freq.values()) if (n > modeCount) modeCount = n;
+    if (modeCount / multiComma.length >= 0.7) {
+      return { delimiter: ',', columns: Math.min(Math.max(...multiComma), 12) };
+    }
+  }
+  return { delimiter: null, columns: 0 };
+}
+
+function extractPhoneInfo(text, normalize) {
+  let phone = '';
+  let masked = text;
+  const mobileMatch = text.match(FULL_TW_MOBILE_RE);
+  if (mobileMatch) {
+    const digits = mobileMatch[0].replace(/\D/g, '');
+    phone = digits.startsWith('886') ? '0' + digits.slice(3) : digits;
+    if (normalize) masked = masked.replace(mobileMatch[0], ' ' + phone + ' ');
+  } else {
+    const genMatch = text.match(GENERAL_PHONE_RE);
+    if (genMatch) {
+      phone = genMatch[0].replace(/\D/g, '');
+      if (normalize) masked = masked.replace(genMatch[0], ' ' + phone + ' ');
+    }
+  }
+  let phone3 = phone.length >= 9 ? phone.slice(-3) : '';
+  if (!phone3) {
+    const explicit3 = text.match(EXPLICIT_PHONE3_RE);
+    if (explicit3) phone3 = explicit3[1];
+  }
+  return { phone, phone3, normalizedText: masked };
+}
+
+function extractAcct5(text, phone) {
+  const explicit = text.match(EXPLICIT_ACCT5_RE);
+  if (explicit) return explicit[1];
+  let scrubbed = text.replace(TIMESTAMP_RE, ' ');
+  if (phone) scrubbed = scrubbed.replace(new RegExp(phone.replace(/\D/g, ''), 'g'), ' ');
+  scrubbed = scrubbed.replace(/(?:\+?886[\s\-.]?|0)9\d{2}[\s\-.]?\d{3}[\s\-.]?\d{3}/g, ' ');
+  const standalone = scrubbed.match(/(?<!\d)(\d{5})(?!\d)/);
+  return standalone ? standalone[1] : '';
+}
+
+function extractStandalonePhone3(text, phone, acct5) {
+  if (phone.length >= 9) return phone.slice(-3);
+  const explicit = text.match(EXPLICIT_PHONE3_RE);
+  if (explicit) return explicit[1];
+  let scrubbed = text.replace(TIMESTAMP_RE, ' ');
+  if (acct5) scrubbed = scrubbed.replace(new RegExp('(?<!\\d)' + acct5 + '(?!\\d)', 'g'), ' ');
+  scrubbed = scrubbed.replace(/(?:帳號後五碼|後五碼|末五碼|帳號)[:：\s]*\d{5}/gi, ' ');
+  scrubbed = scrubbed.replace(/(?:nt\$?|twd|\$|￥|¥)\s*\d+/gi, ' ');
+  scrubbed = scrubbed.replace(/(?<!\d)\d+\s*(?:(?:元|塊|圓|\$|份|盒|組|包|罐|瓶|顆|個|袋|箱|打|杯|碗|件|支|條|片|本|張|位|人|名|隻|號|樓|巷|弄|段|室|桌|排|車|歲|年|月|日|天|點|分|秒)|(?:ntd?|twd|kg|g|ml|l|cm|mm|pcs)\b)/gi, ' ');
+  scrubbed = scrubbed.replace(/[+x*]\s*\d+/gi, ' ');
+  scrubbed = scrubbed.replace(/^\s*(?:no\.?\s*\d+|#\d+|\d{1,4}\s*[.、．)）:：])/i, ' ');
+  const m = scrubbed.match(/(?<!\d)(\d{3})(?!\d)/);
+  return m ? m[1] : '';
+}
+
+function pickNameCell(cells, opts) {
+  const candidates = [];
+  for (let i = 0; i < cells.length; i++) {
+    let raw = cells[i].trim();
+    if (!raw) continue;
+    if (opts.fullwidth) raw = toHalfwidth(raw);
+    if (STATUS_WORDS_RE.test(raw)) continue;
+    if (TIMESTAMP_RE.test(raw)) { TIMESTAMP_RE.lastIndex = 0; continue; }
+    if (EMAIL_RE.test(raw)) { EMAIL_RE.lastIndex = 0; continue; }
+    const digitsOnly = raw.replace(/[\s\-.+]/g, '');
+    if (/^\d+$/.test(digitsOnly)) continue;
+    let cleaned = raw;
+    if (opts.stripEmojiPunct) cleaned = stripEmojiAndNoise(cleaned);
+    if (opts.stripSerial) cleaned = stripLeadingSerial(cleaned);
+    if (opts.stripParens) cleaned = cleaned.replace(/[(\[（【][^)\]）】]*[)\]）】]/g, ' ');
+    if (opts.stripNotes) cleaned = cleaned.replace(NOTE_PAREN_RE, ' ').replace(TRAILING_NOTE_RE, '').replace(TRAILING_QTY_RE, '');
+    cleaned = stripPunctuation(cleaned, false).trim();
+    if (!cleaned || STATUS_WORDS_RE.test(cleaned)) continue;
+    const isShortHan = /^[\p{Script=Han}]{2,5}$/u.test(cleaned);
+    const hasHan = /\p{Script=Han}/u.test(cleaned);
+    const score = isShortHan ? 100 - i : (hasHan ? 60 - i : 30 - i);
+    candidates.push({ score, text: cleaned });
+  }
+  if (!candidates.length) return '';
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0].text;
+}
+
+function extractNameText(text, opts) {
+  let s = text;
+  s = s.replace(TIMESTAMP_RE, ' ').replace(EMAIL_RE, ' ').replace(URL_RE, ' ');
+  s = s.replace(FULL_TW_MOBILE_RE, ' ').replace(GENERAL_PHONE_RE, ' ');
+  s = s.replace(EXPLICIT_ACCT5_RE, ' ').replace(EXPLICIT_PHONE3_RE, ' ');
+  s = s.replace(/(?:姓名|訂購人|聯絡人|購買人|匯款人|填表人|收件人)[:：\s]*/g, ' ');
+  s = s.replace(/(?:後五碼|末五碼|帳號後五碼|末三碼|手機末三碼|帳號|手機|電話|備註)/g, ' ');
+  s = s.replace(/(?<!\d)\d{3,12}(?!\d)/g, ' ');
+  if (opts.stripParens) s = s.replace(/[(\[（【][^)\]）】]*[)\]）】]/g, ' ');
+  if (opts.stripNotes) {
+    s = s.replace(NOTE_PAREN_RE, ' ');
+    s = s.replace(TRAILING_QTY_RE, '');
+    s = s.replace(TRAILING_NOTE_RE, '');
+  }
+  if (opts.stripEmojiPunct) s = stripEmojiAndNoise(s);
+  if (opts.stripSerial) s = stripLeadingSerial(s);
+  s = stripPunctuation(s, false);
+  // Drop leftover single status tokens inside whitespace-separated parts
+  const tokens = s.split(/\s+/).filter(tok => tok && !STATUS_WORDS_RE.test(tok));
+  return tokens.join(' ').trim();
+}
+
+function parseIgnoreKeywords(raw) {
+  return String(raw || '')
+    .split(/[,，\n;；]+/)
+    .map(w => toHalfwidth(w).trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function parseList(rawText, options, sideCol) {
+  const opts = { ...DEFAULT_MATCH_OPTIONS, ...options };
+  const rawLines = String(rawText || '').split(/\r\n|\n|\r/);
+  const tableInfo = detectDelimiter(rawText);
+  const colIndex = sideCol !== 'auto' && /^\d+$/.test(String(sideCol)) ? Number(sideCol) : -1;
+  const ignoreWords = parseIgnoreKeywords(opts.ignoreKeywords);
+
+  const entries = [];
+  let nonEmptyCount = 0;
+  let ignoredCount = 0;
+
+  for (let idx = 0; idx < rawLines.length; idx++) {
+    const raw = rawLines[idx];
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    nonEmptyCount++;
+    if (SEPARATOR_ONLY_RE.test(trimmed)) {
+      ignoredCount++;
+      continue;
+    }
+
+    const foldedCheck = toHalfwidth(trimmed).toLowerCase();
+    if (ignoreWords.length && ignoreWords.some(w => foldedCheck.includes(w))) {
+      ignoredCount++;
+      continue;
+    }
+
+    const cells = tableInfo.delimiter ? splitDelimitedLine(trimmed, tableInfo.delimiter) : null;
+    const hasExplicitCol = Boolean(cells && colIndex >= 0);
+    const focusedRaw = hasExplicitCol ? (cells[colIndex] ?? '') : trimmed;
+
+    let work = focusedRaw;
+    if (opts.fullwidth) work = toHalfwidth(work);
+    const fullWork = opts.fullwidth ? toHalfwidth(trimmed) : trimmed;
+
+    if (opts.stripEmojiPunct) {
+      work = stripEmojiAndNoise(work);
+    }
+    const idSource = hasExplicitCol ? work : (focusedRaw.length ? work : fullWork);
+    const phoneInfo = extractPhoneInfo(idSource, opts.normalizePhone);
+    const phone = hasExplicitCol
+      ? phoneInfo.phone
+      : (phoneInfo.phone || extractPhoneInfo(fullWork, opts.normalizePhone).phone);
+    const acct5 = hasExplicitCol
+      ? extractAcct5(idSource, phone)
+      : (extractAcct5(idSource, phone) || extractAcct5(fullWork, phone));
+    const phone3 = hasExplicitCol
+      ? (phoneInfo.phone3 || (opts.mode === 'phone3' ? extractStandalonePhone3(idSource, phone, acct5) : ''))
+      : (phoneInfo.phone3 || extractPhoneInfo(fullWork, opts.normalizePhone).phone3 ||
+        (opts.mode === 'phone3' ? extractStandalonePhone3(fullWork, phone, acct5) : ''));
+
+    if (opts.normalizePhone) work = phoneInfo.normalizedText;
+    if (opts.stripSerial) work = stripLeadingSerial(work);
+    if (opts.stripParens) work = work.replace(/[(\[（【][^)\]）】]*[)\]）】]/g, ' ');
+    if (opts.stripNotes) {
+      work = work.replace(NOTE_PAREN_RE, ' ');
+      work = work.replace(TRAILING_NOTE_RE, '');
+      work = work.replace(TRAILING_QTY_RE, '');
+    }
+
+    const cleaned = opts.stripEmojiPunct
+      ? stripPunctuation(work, !opts.normalizePhone)
+      : work.replace(/\s+/g, ' ').trim();
+
+    if (!cleaned && !phone && !acct5 && !phone3) {
+      ignoredCount++;
+      continue;
+    }
+
+    let nameText = '';
+    if (cells && colIndex < 0) {
+      nameText = pickNameCell(cells, opts);
+    }
+    if (!nameText) {
+      nameText = extractNameText(focusedRaw, opts);
+    }
+    // Display label prefers concise name when tabular, else cleaned text
+    const displayLabel = (cells && colIndex < 0 && nameText)
+      ? nameText
+      : (opts.mode === 'name' && nameText ? nameText : (cleaned || nameText || trimmed));
+
+    const lowerClean = cleaned.toLowerCase();
+    const exactKey = (opts.stripEmojiPunct ? lowerClean.replace(/\s+/g, '') : lowerClean);
+    const nameKey = nameText.toLowerCase().replace(/\s+/g, '');
+
+    let primaryKey = '';
+    if (opts.mode === 'name') primaryKey = nameKey;
+    else if (opts.mode === 'phone3') primaryKey = phone3;
+    else if (opts.mode === 'acct5') primaryKey = acct5;
+    else if (opts.mode === 'exact') primaryKey = exactKey;
+    else primaryKey = phone || nameKey || acct5 || exactKey || phone3;
+
+    entries.push({
+      id: entries.length,
+      lineNo: idx + 1,
+      raw: trimmed,
+      display: displayLabel,
+      cleaned: cleaned || trimmed,
+      name: nameText,
+      nameKey,
+      exactKey,
+      phone,
+      phone3,
+      acct5,
+      primaryKey
+    });
+  }
+
+  return { entries, nonEmptyCount, ignoredCount, tableInfo };
+}
+
+function findInternalDuplicates(entries, mode) {
+  const dupes = [];
+  if (mode === 'smart') {
+    const byNameOrFallback = new Map();
+    for (const item of entries) {
+      const bucketKey = item.nameKey
+        ? 'n:' + item.nameKey
+        : (item.phone ? 'p:' + item.phone : item.acct5 ? 'a:' + item.acct5 : item.exactKey ? 'e:' + item.exactKey : item.phone3 ? 't:' + item.phone3 : '');
+      if (!bucketKey) continue;
+      if (!byNameOrFallback.has(bucketKey)) byNameOrFallback.set(bucketKey, []);
+      byNameOrFallback.get(bucketKey).push(item);
+    }
+    for (const [key, items] of byNameOrFallback.entries()) {
+      if (items.length < 2) continue;
+      const distinctPhones = new Set(items.map(i => i.phone).filter(Boolean));
+      const distinctAccts = new Set(items.map(i => i.acct5).filter(Boolean));
+      // Only split same-name entries when distinct non-empty IDs prove they are different people.
+      if (distinctPhones.size > 1 && items.every(i => i.phone)) {
+        const sub = new Map();
+        for (const item of items) {
+          if (!sub.has(item.phone)) sub.set(item.phone, []);
+          sub.get(item.phone).push(item);
+        }
+        for (const [phone, subItems] of sub.entries()) {
+          if (subItems.length >= 2) {
+            dupes.push({
+              key: phone,
+              label: subItems[0].name || subItems[0].display,
+              count: subItems.length,
+              lineNos: subItems.map(x => x.lineNo),
+              items: subItems
+            });
+          }
+        }
+      } else if (distinctPhones.size === 0 && distinctAccts.size > 1 && items.every(i => i.acct5)) {
+        const sub = new Map();
+        for (const item of items) {
+          if (!sub.has(item.acct5)) sub.set(item.acct5, []);
+          sub.get(item.acct5).push(item);
+        }
+        for (const [acct, subItems] of sub.entries()) {
+          if (subItems.length >= 2) {
+            dupes.push({
+              key: acct,
+              label: subItems[0].name || subItems[0].display,
+              count: subItems.length,
+              lineNos: subItems.map(x => x.lineNo),
+              items: subItems
+            });
+          }
+        }
+      } else {
+        dupes.push({
+          key: key.slice(2),
+          label: items[0].name || items[0].display,
+          count: items.length,
+          lineNos: items.map(x => x.lineNo),
+          items
+        });
+      }
+    }
+  } else {
+    const groups = new Map();
+    for (const item of entries) {
+      const key = item.primaryKey;
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    for (const [key, items] of groups.entries()) {
+      if (items.length >= 2) {
+        dupes.push({
+          key,
+          label: items[0].name || items[0].display,
+          count: items.length,
+          lineNos: items.map(x => x.lineNo),
+          items
+        });
+      }
+    }
+  }
+  return dupes.sort((a, b) => b.count - a.count || a.lineNos[0] - b.lineNos[0]);
+}
+
+function hasContradiction(a, b) {
+  if (a.phone && b.phone && a.phone !== b.phone) return true;
+  if (a.acct5 && b.acct5 && a.acct5 !== b.acct5) return true;
+  if (a.phone3 && b.phone3 && a.phone3 !== b.phone3) return true;
+  return false;
+}
+
+function reconcileLists(rawA, rawB, options = {}) {
+  const opts = { ...DEFAULT_MATCH_OPTIONS, ...options };
+  const parsedA = parseList(rawA, opts, opts.colA);
+  const parsedB = parseList(rawB, opts, opts.colB);
+  const listA = parsedA.entries;
+  const listB = parsedB.entries;
+
+  const matchedA = new Set();
+  const matchedB = new Set();
+  const both = [];
+
+  const pair = (a, b, matchType, matchKey) => {
+    matchedA.add(a.id);
+    matchedB.add(b.id);
+    both.push({ a, b, matchType, matchKey });
+  };
+
+  const runRound = (predicate, matchType, keyFn) => {
+    for (const a of listA) {
+      if (matchedA.has(a.id)) continue;
+      for (const b of listB) {
+        if (matchedB.has(b.id)) continue;
+        if (predicate(a, b)) {
+          pair(a, b, matchType, keyFn(a, b));
+          break;
+        }
+      }
+    }
+  };
+
+  if (opts.mode === 'smart') {
+    runRound((a, b) => a.phone && b.phone && a.phone === b.phone, 'phone', a => a.phone);
+    runRound((a, b) => a.nameKey && b.nameKey && a.nameKey === b.nameKey &&
+      ((a.acct5 && b.acct5 && a.acct5 === b.acct5) || (a.phone3 && b.phone3 && a.phone3 === b.phone3)),
+      'name', a => a.name || a.nameKey);
+    runRound((a, b) => a.nameKey && b.nameKey && a.nameKey === b.nameKey && !hasContradiction(a, b),
+      'name', a => a.name || a.nameKey);
+    runRound((a, b) => a.exactKey && b.exactKey && a.exactKey === b.exactKey && !hasContradiction(a, b),
+      'exact', a => a.exactKey);
+    runRound((a, b) => a.acct5 && b.acct5 && a.acct5 === b.acct5 && (!a.phone || !b.phone || a.phone === b.phone),
+      'acct5', a => a.acct5);
+    runRound((a, b) => a.phone3 && b.phone3 && a.phone3 === b.phone3 && (!a.phone || !b.phone || a.phone === b.phone),
+      'phone3', a => a.phone3);
+  } else {
+    const matchType = opts.mode;
+    runRound((a, b) => Boolean(a.primaryKey && b.primaryKey && a.primaryKey === b.primaryKey),
+      matchType, a => a.primaryKey);
+  }
+
+  const dupesA = findInternalDuplicates(listA, opts.mode);
+  const dupesB = findInternalDuplicates(listB, opts.mode);
+  const dupeIdsA = new Set(dupesA.flatMap(g => g.items.map(i => i.id)));
+  const dupeIdsB = new Set(dupesB.flatMap(g => g.items.map(i => i.id)));
+
+  const onlyA = listA.filter(a => !matchedA.has(a.id)).map(item => ({
+    ...item,
+    isDuplicate: dupeIdsA.has(item.id),
+    noKey: opts.mode !== 'smart' && !item.primaryKey
+  }));
+  const onlyB = listB.filter(b => !matchedB.has(b.id)).map(item => ({
+    ...item,
+    isDuplicate: dupeIdsB.has(item.id),
+    noKey: opts.mode !== 'smart' && !item.primaryKey
+  }));
+
+  // Stable order: preserve A's line order in matched list
+  both.sort((x, y) => x.a.lineNo - y.a.lineNo);
+
+  return {
+    stats: {
+      totalA: listA.length,
+      totalB: listB.length,
+      rawA: parsedA.nonEmptyCount,
+      rawB: parsedB.nonEmptyCount,
+      ignoredA: parsedA.ignoredCount,
+      ignoredB: parsedB.ignoredCount,
+      onlyA: onlyA.length,
+      both: both.length,
+      onlyB: onlyB.length,
+      dupeGroupsA: dupesA.length,
+      dupeGroupsB: dupesB.length,
+      dupeTotal: dupesA.length + dupesB.length
+    },
+    tableA: parsedA.tableInfo,
+    tableB: parsedB.tableInfo,
+    onlyA,
+    both,
+    onlyB,
+    dupesA,
+    dupesB
+  };
+}
+
+function formatLineMessage(tab, items, prefix, options = {}) {
+  const countLabel = options.countLabel || ((n) => `（共 ${n} 筆）`);
+  const groupALabel = options.groupALabel || '【A 名單內部重複】';
+  const groupBLabel = options.groupBLabel || '【B 名單內部重複】';
+  const timesLabel = options.timesLabel || ((n) => `×${n}`);
+  const lines = [];
+  if (prefix && prefix.trim()) lines.push(prefix.trim());
+
+  if (tab === 'dupes') {
+    const { dupesA = [], dupesB = [] } = items;
+    if (dupesA.length) {
+      lines.push(groupALabel);
+      dupesA.forEach((g, i) => lines.push(`${i + 1}. ${g.label} ${timesLabel(g.count)}`));
+    }
+    if (dupesB.length) {
+      if (dupesA.length) lines.push('');
+      lines.push(groupBLabel);
+      dupesB.forEach((g, i) => lines.push(`${i + 1}. ${g.label} ${timesLabel(g.count)}`));
+    }
+    const total = dupesA.length + dupesB.length;
+    if (total > 0) lines.push(countLabel(total));
+  } else {
+    items.forEach((item, i) => {
+      const label = tab === 'both' ? (item.a.name || item.a.display) : (item.name || item.display);
+      lines.push(`${i + 1}. ${label}`);
+    });
+    if (items.length > 0) lines.push(countLabel(items.length));
+  }
+  return lines.join('\n');
+}
+
+function csvSafeCell(value) {
+  let s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replaceAll('"', '""') + '"';
+}
+
+function buildResultCsv(result, headers = {}) {
+  const h = {
+    category: headers.category || '類別',
+    label: headers.label || '顯示名稱',
+    key: headers.key || '比對鍵',
+    lineA: headers.lineA || 'A 行號',
+    rawA: headers.rawA || 'A 原始內容',
+    lineB: headers.lineB || 'B 行號',
+    rawB: headers.rawB || 'B 原始內容',
+    onlyA: headers.onlyA || '僅在 A',
+    both: headers.both || '兩邊都有',
+    onlyB: headers.onlyB || '僅在 B',
+    dupeA: headers.dupeA || 'A 內部重複',
+    dupeB: headers.dupeB || 'B 內部重複'
+  };
+  const rows = [[h.category, h.label, h.key, h.lineA, h.rawA, h.lineB, h.rawB]];
+  for (const item of result.onlyA) {
+    rows.push([h.onlyA, item.display, item.primaryKey || item.phone || item.acct5 || '', item.lineNo, item.raw, '', '']);
+  }
+  for (const pair of result.both) {
+    rows.push([h.both, pair.a.name || pair.a.display, pair.matchKey, pair.a.lineNo, pair.a.raw, pair.b.lineNo, pair.b.raw]);
+  }
+  for (const item of result.onlyB) {
+    rows.push([h.onlyB, item.display, item.primaryKey || item.phone || item.acct5 || '', '', '', item.lineNo, item.raw]);
+  }
+  for (const g of result.dupesA) {
+    rows.push([h.dupeA, `${g.label} ×${g.count}`, g.key, g.lineNos.join('/'), g.items.map(x => x.raw).join(' | '), '', '']);
+  }
+  for (const g of result.dupesB) {
+    rows.push([h.dupeB, `${g.label} ×${g.count}`, g.key, '', '', g.lineNos.join('/'), g.items.map(x => x.raw).join(' | ')]);
+  }
+  return '\uFEFF' + rows.map(r => r.map(csvSafeCell).join(',')).join('\r\n');
+}
+
+const SAMPLE_LIST_A = [
+  '1. 王小明 +1 0912-345-678 😊',
+  '2、陳怡君（已匯）+2 0923 456 789',
+  '③ 林佳穎 0934-567-890 ✅',
+  '#4 張志豪 +1 (面交)',
+  '5. 黃美玲 0955-111-222',
+  '6. 吳承翰 +1 末三碼 334',
+  '7. Ｖｉｃｋｙ　Ｌｉｎ 0966-777-888 🎉',
+  '8. 陳怡君 +1 （幫同事加購）',
+  '9. 蔡宗霖 帳號後五碼 54321',
+  '10. 鄭雅婷 0988-999-000'
+].join('\n');
+
+const SAMPLE_LIST_B = [
+  '王小明\t0912345678\t12345\t已完成',
+  '陳怡君\t0923-456-789\t67890\t已匯款',
+  '張志豪\t0945-222-333\t11223\t面交確認',
+  '吳承翰\t0911-222-334\t33445\t已轉帳',
+  'vicky lin\t0966777888\t99887\t已確認',
+  '蔡宗霖\t0977-888-999\t54321\t已匯款',
+  '周志偉\t0933-444-555\t44556\t已匯款',
+  '黃美玲\t0955111222\t77889\t已確認',
+  '黃美玲\t0955-111-222\t77889\t重複填表'
+].join('\n');
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    DEFAULT_MATCH_OPTIONS,
+    toHalfwidth,
+    stripLeadingSerial,
+    detectDelimiter,
+    splitDelimitedLine,
+    parseList,
+    reconcileLists,
+    formatLineMessage,
+    buildResultCsv,
+    csvSafeCell,
+    SAMPLE_LIST_A,
+    SAMPLE_LIST_B
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'list-match.language';
+const STATE_KEY = 'list-match.state.v1';
+const PUBLIC_URL = 'https://peterkuo.github.io/list-match/';
+const VERSION_SUFFIX = ' · Beta';
+const VALID_MODES = new Set(['smart', 'name', 'phone3', 'acct5', 'exact']);
+const VALID_TABS = new Set(['onlyA', 'both', 'onlyB', 'dupes']);
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const listA = el('listA');
+const listB = el('listB');
+const colAWrap = el('colAWrap');
+const colBWrap = el('colBWrap');
+const colA = el('colA');
+const colB = el('colB');
+const matchMode = el('matchMode');
+const ignoreKeywords = el('ignoreKeywords');
+const resultFilter = el('resultFilter');
+const msgPrefix = el('msgPrefix');
+const resultList = el('resultList');
+const resultEmpty = el('resultEmpty');
+const toastEl = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+
+const optEls = {
+  stripNotes: el('optNotes'),
+  stripParens: el('optParens')
+};
+
+const tabButtons = {
+  onlyA: el('tabOnlyA'),
+  both: el('tabBoth'),
+  onlyB: el('tabOnlyB'),
+  dupes: el('tabDupes')
+};
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:list-match:v002:' + LANG_KEY)); } catch {}
+
+let state = {
+  rawA: '',
+  rawB: '',
+  mode: 'smart',
+  tab: 'onlyA',
+  stripSerial: true,
+  stripEmojiPunct: true,
+  fullwidth: true,
+  normalizePhone: true,
+  stripNotes: true,
+  stripParens: false,
+  ignoreKeywords: '',
+  colA: 'auto',
+  colB: 'auto',
+  customPrefixes: {}
+};
+
+let lastResult = null;
+let toastTimer = null;
+let undoSnapshot = null;
+let computeTimer = null;
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t() {
+  return messages[currentLang()] || messages.en;
+}
+
+function fmt(template, vars) {
+  return String(template || '').replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:list-match:v002:' + STATE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+    if (typeof parsed.rawA === 'string') state.rawA = parsed.rawA.slice(0, 200000);
+    if (typeof parsed.rawB === 'string') state.rawB = parsed.rawB.slice(0, 200000);
+    if (VALID_MODES.has(parsed.mode)) state.mode = parsed.mode;
+    if (VALID_TABS.has(parsed.tab)) state.tab = parsed.tab;
+    for (const k of Object.keys(optEls)) {
+      if (typeof parsed[k] === 'boolean') state[k] = parsed[k];
+    }
+    if (typeof parsed.ignoreKeywords === 'string') state.ignoreKeywords = parsed.ignoreKeywords.slice(0, 400);
+    if (parsed.colA === 'auto' || /^\d+$/.test(String(parsed.colA))) state.colA = String(parsed.colA);
+    if (parsed.colB === 'auto' || /^\d+$/.test(String(parsed.colB))) state.colB = String(parsed.colB);
+    if (parsed.customPrefixes && typeof parsed.customPrefixes === 'object' && !Array.isArray(parsed.customPrefixes)) {
+      for (const tab of VALID_TABS) {
+        if (typeof parsed.customPrefixes[tab] === 'string') {
+          state.customPrefixes[tab] = parsed.customPrefixes[tab].slice(0, 300);
+        }
+      }
+    }
+  } catch {
+    // Ignore corrupted storage and proceed with clean defaults.
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:list-match:v002:' + STATE_KEY, JSON.stringify(state));
+  } catch {
+    // Storage quota or privacy mode must never block the tool.
+  }
+}
+
+function showVersionBadge() {
+  el('version').textContent = RELEASE + VERSION_SUFFIX;
+  const activeVer = el('activeVersion');
+  if (activeVer) activeVer.textContent = RELEASE + VERSION_SUFFIX;
+}
+
+function hideToast() {
+  try {
+    if (toastEl.matches?.(':popover-open')) toastEl.hidePopover();
+  } catch {}
+  toastEl.hidden = true;
+  undoSnapshot = null;
+}
+
+function showToast(message, undoData = null) {
+  clearTimeout(toastTimer);
+  toastText.textContent = message;
+  undoSnapshot = undoData;
+  toastUndo.hidden = !undoData;
+  toastEl.hidden = false;
+  try {
+    if (typeof toastEl.showPopover === 'function' && !toastEl.matches(':popover-open')) {
+      toastEl.showPopover();
+    }
+  } catch {}
+  toastTimer = setTimeout(hideToast, undoData ? 5000 : 1850);
+}
+
+async function copyText(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    area.style.insetInlineStart = '-9999px';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function syncColumnSelect(selectEl, wrapEl, tableInfo, currentVal) {
+  const words = t();
+  if (!tableInfo || tableInfo.columns < 2) {
+    wrapEl.hidden = true;
+    return 'auto';
+  }
+  wrapEl.hidden = false;
+  const desiredCount = tableInfo.columns;
+  const expectedKey = currentLang() + ':' + desiredCount;
+  if (selectEl.dataset.key !== expectedKey) {
+    selectEl.replaceChildren();
+    selectEl.add(new Option(words.colAuto, 'auto'));
+    for (let i = 0; i < desiredCount; i++) {
+      const label = currentLang().startsWith('zh')
+        ? `${words.colPrefix} ${i + 1} 欄`
+        : `${words.colPrefix} ${i + 1}`;
+      selectEl.add(new Option(label, String(i)));
+    }
+    selectEl.dataset.key = expectedKey;
+  }
+  const safeVal = currentVal === 'auto' || Number(currentVal) < desiredCount ? currentVal : 'auto';
+  selectEl.value = safeVal;
+  return safeVal;
+}
+
+function defaultPrefixFor(tab) {
+  const words = t();
+  if (tab === 'both') return words.prefixBoth;
+  if (tab === 'onlyB') return words.prefixOnlyB;
+  if (tab === 'dupes') return words.prefixDupes;
+  return words.prefixOnlyA;
+}
+
+function activePrefix() {
+  const custom = state.customPrefixes[state.tab];
+  return typeof custom === 'string' ? custom : defaultPrefixFor(state.tab);
+}
+
+function syncControlsFromState() {
+  listA.value = state.rawA;
+  listB.value = state.rawB;
+  ignoreKeywords.value = state.ignoreKeywords;
+  matchMode.value = state.mode;
+  for (const [key, box] of Object.entries(optEls)) {
+    box.checked = Boolean(state[key]);
+  }
+  for (const [tab, btn] of Object.entries(tabButtons)) {
+    const active = tab === state.tab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  msgPrefix.value = activePrefix();
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length + (state.ignoreKeywords.trim() ? 1 : 0);
+  el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
+}
+
+function matchTypeLabel(type) {
+  const words = t();
+  if (type === 'phone') return words.matchPhone;
+  if (type === 'name') return words.matchName;
+  if (type === 'acct5') return words.matchAcct5;
+  if (type === 'phone3') return words.matchPhone3;
+  return words.matchExact;
+}
+
+function filterQuery() {
+  return toHalfwidth(resultFilter.value || '').trim().toLowerCase();
+}
+
+function filteredView() {
+  if (!lastResult) return null;
+  const q = filterQuery();
+  const matchesSingle = item => !q ||
+    toHalfwidth(item.raw + ' ' + item.display + ' ' + item.name + ' ' + item.phone + ' ' + item.phone3 + ' ' + item.acct5)
+      .toLowerCase().includes(q);
+  const matchesPair = p => !q || matchesSingle(p.a) || matchesSingle(p.b);
+  const matchesGroup = g => !q || g.items.some(matchesSingle) || toHalfwidth(g.label + ' ' + g.key).toLowerCase().includes(q);
+
+  return {
+    onlyA: lastResult.onlyA.filter(matchesSingle),
+    both: lastResult.both.filter(matchesPair),
+    onlyB: lastResult.onlyB.filter(matchesSingle),
+    dupesA: lastResult.dupesA.filter(matchesGroup),
+    dupesB: lastResult.dupesB.filter(matchesGroup)
+  };
+}
+
+function makeChip(text, cls) {
+  const span = document.createElement('span');
+  span.className = 'chip ' + cls;
+  span.textContent = text;
+  return span;
+}
+
+function makeRow(indexText, titleText, subText, chips) {
+  const li = document.createElement('li');
+  li.className = 'result-row';
+  const idx = document.createElement('span');
+  idx.className = 'row-idx';
+  idx.textContent = indexText;
+  const main = document.createElement('div');
+  main.className = 'row-main';
+  const title = document.createElement('div');
+  title.className = 'row-title';
+  title.textContent = titleText;
+  main.append(title);
+  if (subText) {
+    const sub = document.createElement('div');
+    sub.className = 'row-sub';
+    sub.textContent = subText;
+    main.append(sub);
+  }
+  const chipBox = document.createElement('div');
+  chipBox.className = 'row-chips';
+  for (const c of chips) chipBox.append(c);
+  li.append(idx, main, chipBox);
+  return li;
+}
+
+function renderResults() {
+  if (!lastResult) return;
+  const words = t();
+  const s = lastResult.stats;
+  el('countA').textContent = fmt(words.countPill, { n: s.totalA });
+  el('countB').textContent = fmt(words.countPill, { n: s.totalB });
+  el('numOnlyA').textContent = String(s.onlyA);
+  el('numBoth').textContent = String(s.both);
+  el('numOnlyB').textContent = String(s.onlyB);
+  el('numDupes').textContent = String(s.dupeTotal);
+  el('clearA').disabled = !state.rawA.length;
+  el('clearB').disabled = !state.rawB.length;
+  el('swapLists').disabled = !state.rawA.length && !state.rawB.length;
+  el('exportCsv').disabled = s.totalA === 0 && s.totalB === 0;
+
+  const copyKey = state.tab === 'both' ? 'copyLineBoth'
+    : state.tab === 'onlyB' ? 'copyLineOnlyB'
+    : state.tab === 'dupes' ? 'copyLineDupes'
+    : 'copyLineOnlyA';
+  el('copyLineLabel').textContent = words[copyKey];
+
+  const view = filteredView();
+  const frag = document.createDocumentFragment();
+  const q = filterQuery();
+  let emptyMsg = '';
+
+  if (s.totalA === 0 && s.totalB === 0) {
+    emptyMsg = words.emptyNoData;
+  } else if (state.tab === 'onlyA') {
+    view.onlyA.forEach((item, i) => {
+      const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
+      if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
+      if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
+      const sub = item.raw !== item.display ? item.raw : '';
+      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+    });
+    if (!view.onlyA.length) emptyMsg = q && s.onlyA > 0 ? words.emptyFiltered : words.emptyOnlyA;
+  } else if (state.tab === 'both') {
+    view.both.forEach((pair, i) => {
+      const label = pair.a.name || pair.a.display;
+      const sub = `A: ${pair.a.raw}  ↔  B: ${pair.b.raw}`;
+      const matchBadge = matchTypeLabel(pair.matchType) + (pair.matchKey && pair.matchType !== 'name' ? ` ${pair.matchKey}` : '');
+      const chips = [
+        makeChip(matchBadge, 'chip-match'),
+        makeChip(`A#${pair.a.lineNo} · B#${pair.b.lineNo}`, 'chip-line')
+      ];
+      frag.append(makeRow(String(i + 1), label, sub, chips));
+    });
+    if (!view.both.length) emptyMsg = q && s.both > 0 ? words.emptyFiltered : words.emptyBoth;
+  } else if (state.tab === 'onlyB') {
+    view.onlyB.forEach((item, i) => {
+      const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
+      if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
+      if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
+      const sub = item.raw !== item.display ? item.raw : '';
+      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+    });
+    if (!view.onlyB.length) emptyMsg = q && s.onlyB > 0 ? words.emptyFiltered : words.emptyOnlyB;
+  } else {
+    const appendGroup = (title, groups) => {
+      if (!groups.length) return;
+      const head = document.createElement('li');
+      head.className = 'result-group-head';
+      head.textContent = title;
+      frag.append(head);
+      groups.forEach((g, i) => {
+        const sub = g.items.map(x => `${fmt(words.lineTag, { n: x.lineNo })}: ${x.raw}`).join(' / ');
+        const chips = [
+          makeChip(`×${g.count}`, 'chip-warn'),
+          makeChip(fmt(words.linesTag, { s: g.lineNos.join(', ') }), 'chip-line')
+        ];
+        frag.append(makeRow(String(i + 1), g.label, sub, chips));
+      });
+    };
+    appendGroup(words.dupeGroupA, view.dupesA);
+    appendGroup(words.dupeGroupB, view.dupesB);
+    if (!view.dupesA.length && !view.dupesB.length) {
+      emptyMsg = q && s.dupeTotal > 0 ? words.emptyFiltered : words.emptyDupes;
+    }
+  }
+
+  resultList.replaceChildren(frag);
+  resultEmpty.textContent = emptyMsg;
+  resultEmpty.hidden = !emptyMsg;
+  el('invariantNote').textContent = fmt(words.invariantText, {
+    a: s.totalA, b: s.totalB, m: s.both, oa: s.onlyA, ob: s.onlyB
+  });
+}
+
+function recompute(persist = true) {
+  const safeColA = state.colA;
+  const safeColB = state.colB;
+  lastResult = reconcileLists(state.rawA, state.rawB, {
+    mode: state.mode,
+    stripSerial: state.stripSerial,
+    stripEmojiPunct: state.stripEmojiPunct,
+    fullwidth: state.fullwidth,
+    normalizePhone: state.normalizePhone,
+    stripNotes: state.stripNotes,
+    stripParens: state.stripParens,
+    ignoreKeywords: state.ignoreKeywords,
+    colA: safeColA,
+    colB: safeColB
+  });
+  const nextColA = syncColumnSelect(colA, colAWrap, lastResult.tableA, safeColA);
+  const nextColB = syncColumnSelect(colB, colBWrap, lastResult.tableB, safeColB);
+  if (nextColA !== safeColA || nextColB !== safeColB) {
+    state.colA = nextColA;
+    state.colB = nextColB;
+    lastResult = reconcileLists(state.rawA, state.rawB, { ...state });
+  }
+  const activeCount = Object.keys(optEls).filter(k => state[k]).length + (state.ignoreKeywords.trim() ? 1 : 0);
+  el('cleanActiveCount').textContent = fmt(t().countClean, { active: activeCount });
+  renderResults();
+  if (persist) saveState();
+}
+
+function scheduleRecompute() {
+  clearTimeout(computeTimer);
+  computeTimer = setTimeout(() => recompute(true), 25);
+}
+
+function translate() {
+  const code = currentLang();
+  const words = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = code === 'zh-TW' ? '名單對帳器 · List Match' : `${words.appTitle} · List Match`;
+  language.options[0].textContent = words.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', words[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (words[key]) node.textContent = words[key];
+  }
+  for (const node of document.querySelectorAll('[data-placeholder]')) {
+    const key = node.dataset.placeholder;
+    if (words[key]) node.placeholder = words[key];
+  }
+  ignoreKeywords.placeholder = words.ignorePlaceholder;
+  msgPrefix.value = activePrefix();
+  showVersionBadge();
+  recompute(false);
+}
+
+// Language selector setup
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:list-match:v002:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:list-match:v002:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// Help dialog & Share
+el('help').onclick = () => {
+  showVersionBadge();
+  dialog.showModal();
+};
+el('shareLink').onclick = async () => {
+  const ok = await copyText(PUBLIC_URL);
+  showToast(ok ? t().toastShareCopied : PUBLIC_URL);
+};
+el('versions')?.addEventListener('toggle', showVersionBadge);
+
+// Inputs
+listA.addEventListener('input', () => {
+  state.rawA = listA.value;
+  scheduleRecompute();
+});
+listB.addEventListener('input', () => {
+  state.rawB = listB.value;
+  scheduleRecompute();
+});
+colA.onchange = () => { state.colA = colA.value; recompute(true); };
+colB.onchange = () => { state.colB = colB.value; recompute(true); };
+ignoreKeywords.addEventListener('input', () => {
+  state.ignoreKeywords = ignoreKeywords.value;
+  scheduleRecompute();
+});
+resultFilter.addEventListener('input', () => renderResults());
+
+// Clean checkboxes
+for (const [key, box] of Object.entries(optEls)) {
+  box.onchange = () => {
+    state[key] = box.checked;
+    recompute(true);
+  };
+}
+
+// Match mode select
+matchMode.onchange = () => {
+  if (!VALID_MODES.has(matchMode.value) || state.mode === matchMode.value) return;
+  state.mode = matchMode.value;
+  syncControlsFromState();
+  recompute(true);
+};
+
+// Tabs
+for (const [tab, btn] of Object.entries(tabButtons)) {
+  btn.onclick = () => {
+    if (state.tab === tab) return;
+    state.tab = tab;
+    syncControlsFromState();
+    renderResults();
+    saveState();
+  };
+}
+
+// Message prefix customization
+msgPrefix.addEventListener('input', () => {
+  state.customPrefixes[state.tab] = msgPrefix.value;
+  saveState();
+});
+
+// Paste helpers (with Undo protection when overwriting existing text)
+async function pasteInto(side) {
+  const words = t();
+  const isA = side === 'A';
+  const target = isA ? listA : listB;
+  try {
+    if (!navigator.clipboard?.readText) throw new Error('no-clipboard');
+    const text = await navigator.clipboard.readText();
+    if (!text || !text.trim()) {
+      showToast(words.toastPasteEmpty);
+      target.focus();
+      return;
+    }
+    const prev = (state.rawA || state.rawB)
+      ? { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB }
+      : null;
+    if (isA) {
+      state.rawA = text.slice(0, 200000);
+      state.colA = 'auto';
+    } else {
+      state.rawB = text.slice(0, 200000);
+      state.colB = 'auto';
+    }
+    resultFilter.value = '';
+    syncControlsFromState();
+    recompute(true);
+    showToast(isA ? words.toastPastedA : words.toastPastedB, prev);
+  } catch {
+    target.focus();
+    showToast(words.toastPasteFallback);
+  }
+}
+
+el('pasteA').onclick = () => pasteInto('A');
+el('pasteB').onclick = () => pasteInto('B');
+
+// Sample / Swap / Clear + Undo
+el('loadSample').onclick = () => {
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  state.rawA = SAMPLE_LIST_A;
+  state.rawB = SAMPLE_LIST_B;
+  state.mode = 'smart';
+  state.colA = 'auto';
+  state.colB = 'auto';
+  state.tab = 'onlyA';
+  resultFilter.value = '';
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastSampleLoaded, prev.rawA || prev.rawB ? prev : null);
+};
+
+el('swapLists').onclick = () => {
+  if (!state.rawA && !state.rawB) return;
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  [state.rawA, state.rawB] = [state.rawB, state.rawA];
+  [state.colA, state.colB] = [state.colB, state.colA];
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastSwapped, prev);
+};
+
+el('clearA').onclick = () => {
+  if (!state.rawA) return;
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  state.rawA = '';
+  state.colA = 'auto';
+  resultFilter.value = '';
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastClearedA, prev);
+};
+
+el('clearB').onclick = () => {
+  if (!state.rawB) return;
+  const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  state.rawB = '';
+  state.colB = 'auto';
+  resultFilter.value = '';
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastClearedB, prev);
+};
+
+toastUndo.onclick = () => {
+  if (!undoSnapshot) return;
+  state.rawA = undoSnapshot.rawA;
+  state.rawB = undoSnapshot.rawB;
+  state.colA = undoSnapshot.colA;
+  state.colB = undoSnapshot.colB;
+  undoSnapshot = null;
+  syncControlsFromState();
+  recompute(true);
+  showToast(t().toastRestored);
+};
+
+// Copy LINE formatted message
+el('copyLineMsg').onclick = async () => {
+  const view = filteredView();
+  if (!view) return;
+  const words = t();
+  const payload = state.tab === 'dupes'
+    ? { dupesA: view.dupesA, dupesB: view.dupesB }
+    : view[state.tab];
+  const empty = state.tab === 'dupes'
+    ? (!view.dupesA.length && !view.dupesB.length)
+    : !payload.length;
+  if (empty) return showToast(words.toastNothingCopy);
+
+  const text = formatLineMessage(state.tab, payload, activePrefix(), {
+    countLabel: n => fmt(words.countMsg, { n }),
+    groupALabel: words.dupeGroupA,
+    groupBLabel: words.dupeGroupB,
+    timesLabel: n => `×${n}`
+  });
+  const ok = await copyText(text);
+  showToast(ok ? words.toastCopiedLine : words.toastNothingCopy);
+};
+
+// Copy plain names only
+el('copyPlain').onclick = async () => {
+  const view = filteredView();
+  if (!view) return;
+  const words = t();
+  let lines = [];
+  if (state.tab === 'dupes') {
+    if (view.dupesA.length) {
+      lines.push(words.dupeGroupA, ...view.dupesA.map(g => `${g.label} ×${g.count}`));
+    }
+    if (view.dupesB.length) {
+      lines.push(words.dupeGroupB, ...view.dupesB.map(g => `${g.label} ×${g.count}`));
+    }
+  } else if (state.tab === 'both') {
+    lines = view.both.map(p => p.a.name || p.a.display);
+  } else {
+    lines = view[state.tab].map(item => item.name || item.display);
+  }
+  if (!lines.length) return showToast(words.toastNothingCopy);
+  const ok = await copyText(lines.join('\n'));
+  showToast(ok ? words.toastCopiedPlain : words.toastNothingCopy);
+};
+
+// Export CSV (UTF-8 BOM for Taiwan Excel)
+el('exportCsv').onclick = () => {
+  if (!lastResult || (lastResult.stats.totalA === 0 && lastResult.stats.totalB === 0)) return;
+  const words = t();
+  const isZh = currentLang().startsWith('zh');
+  const csv = buildResultCsv(lastResult, isZh ? undefined : {
+    category: 'Category', label: 'Display Name', key: 'Match Key',
+    lineA: 'Line A', rawA: 'Raw A', lineB: 'Line B', rawB: 'Raw B',
+    onlyA: 'Only in A', both: 'Matched', onlyB: 'Only in B',
+    dupeA: 'Duplicate A', dupeB: 'Duplicate B'
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.download = 'list-match-result.csv';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(words.toastExported);
+};
+
+// Focus custom prefix input when expanded
+el('msgSettings').addEventListener('toggle', () => {
+  if (el('msgSettings').open) msgPrefix.focus();
+});
+
+// Boot
+loadState();
+syncControlsFromState();
+translate();
+window.addEventListener('DOMContentLoaded', showVersionBadge, { once: true });
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'list-match-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
