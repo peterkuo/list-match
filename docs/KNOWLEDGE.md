@@ -45,3 +45,50 @@
 ## 📥 第四層：近期討論收件區（待壓縮）
 
 （目前無）
+
+## 領域、參考來源與影響範圍
+
+無指定強制母版。以專案第一、二層決議及對應的家族文件為準。未共用其他 App 的執行程式。共用建置工具來自 webapp-kit，修改相符語義、個資、匯出及復原時重驗本案及適用的使用情境。
+
+```knowledge-links
+{
+  "app": "list-match",
+  "domain": "文字／表格／開發者資料",
+  "secondary": [
+    "名單比對與本機保存"
+  ],
+  "families": [
+    "KNOWLEDGE-TEXT-DATA"
+  ],
+  "links": [
+    {
+      "source": "table-to-csv",
+      "version": "v001",
+      "align": "表格輸出、分享隱私與手機頁首",
+      "triggers": [
+        "csv",
+        "privacy"
+      ],
+      "type": "reference",
+      "differences": [
+        {
+          "item": "本機保存 A、B",
+          "reason": "本案原有重開及復原承諾，禁止外傳，沿用原始資料保留政策",
+          "approval": "README.md 安全防誤觸、docs/HANDOFF.md 資料保存"
+        }
+      ]
+    },
+    {
+      "source": "text-cleaner",
+      "version": "v002",
+      "align": "本機貼上、複製與清空復原",
+      "triggers": [
+        "clipboard",
+        "undo"
+      ],
+      "type": "reference",
+      "differences": []
+    }
+  ]
+}
+```

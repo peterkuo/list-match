@@ -75,41 +75,143 @@ function fmt(template, vars) {
   return String(template || '').replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 }
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STATE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
-    if (typeof parsed.rawA === 'string') state.rawA = parsed.rawA.slice(0, 200000);
-    if (typeof parsed.rawB === 'string') state.rawB = parsed.rawB.slice(0, 200000);
-    if (VALID_MODES.has(parsed.mode)) state.mode = parsed.mode;
-    if (VALID_TABS.has(parsed.tab)) state.tab = parsed.tab;
-    for (const k of Object.keys(optEls)) {
-      if (typeof parsed[k] === 'boolean') state[k] = parsed[k];
-    }
-    if (typeof parsed.ignoreKeywords === 'string') state.ignoreKeywords = parsed.ignoreKeywords.slice(0, 400);
-    if (parsed.colA === 'auto' || /^\d+$/.test(String(parsed.colA))) state.colA = String(parsed.colA);
-    if (parsed.colB === 'auto' || /^\d+$/.test(String(parsed.colB))) state.colB = String(parsed.colB);
-    if (parsed.customPrefixes && typeof parsed.customPrefixes === 'object' && !Array.isArray(parsed.customPrefixes)) {
-      for (const tab of VALID_TABS) {
-        if (typeof parsed.customPrefixes[tab] === 'string') {
-          state.customPrefixes[tab] = parsed.customPrefixes[tab].slice(0, 300);
-        }
+const cloneState = value => ({ ...value, customPrefixes: { ...value.customPrefixes } });
+const emptyState = cloneState(state);
+
+function decodeState(raw) {
+  const state = cloneState(emptyState);
+  if (!raw) return state;
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return state; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return state;
+  if (typeof parsed.rawA === 'string') state.rawA = parsed.rawA.slice(0, 200000);
+  if (typeof parsed.rawB === 'string') state.rawB = parsed.rawB.slice(0, 200000);
+  if (VALID_MODES.has(parsed.mode)) state.mode = parsed.mode;
+  if (VALID_TABS.has(parsed.tab)) state.tab = parsed.tab;
+  for (const k of Object.keys(optEls)) {
+    if (typeof parsed[k] === 'boolean') state[k] = parsed[k];
+  }
+  if (typeof parsed.ignoreKeywords === 'string') state.ignoreKeywords = parsed.ignoreKeywords.slice(0, 400);
+  if (parsed.colA === 'auto' || /^\d+$/.test(String(parsed.colA))) state.colA = String(parsed.colA);
+  if (parsed.colB === 'auto' || /^\d+$/.test(String(parsed.colB))) state.colB = String(parsed.colB);
+  if (parsed.customPrefixes && typeof parsed.customPrefixes === 'object' && !Array.isArray(parsed.customPrefixes)) {
+    for (const tab of VALID_TABS) {
+      if (typeof parsed.customPrefixes[tab] === 'string') {
+        state.customPrefixes[tab] = parsed.customPrefixes[tab].slice(0, 300);
       }
     }
-  } catch {
-    // Ignore corrupted storage and proceed with clean defaults.
   }
+  return state;
 }
 
-function saveState() {
-  try {
-    localStorage.setItem(STATE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage quota or privacy mode must never block the tool.
-  }
+function loadState() {
+  try { state = decodeState(localStorage.getItem(STATE_KEY)); } catch {}
+  baseline = cloneState(state);
 }
+
+// Resolve edits against what was actually displayed in this tab. A stale
+// untouched field must never replace a more recent value in another tab.
+function mergeDrafts(base, local, stored, decide) {
+  const merged = { ...stored };
+  for (const key of Object.keys(local)) {
+    if (key === 'customPrefixes') {
+      merged[key] = mergeDrafts(base[key], local[key], stored[key], decide);
+    } else if (local[key] !== base[key] &&
+        (base[key] === stored[key] || local[key] === stored[key] || decide(key, stored[key], local[key]))) {
+      merged[key] = local[key];
+    }
+  }
+  return merged;
+}
+
+function chooseDraft(other, mine) {
+  const modal = el('conflict');
+  el('storedDraft').value = String(other ?? '');
+  el('localDraft').value = String(mine ?? '');
+  modal.returnValue = '';
+  return new Promise(resolve => {
+    modal.addEventListener('close', () => {
+      el('storedDraft').value = el('localDraft').value = '';
+      resolve(modal.returnValue === 'mine');
+    }, { once: true });
+    modal.showModal();
+  });
+}
+
+let baseline, lastWrite, saving = false, queued = false;
+const pause = () => new Promise(resolve => setTimeout(resolve, 15));
+async function commitDraft() {
+  // Let other renderers deliver any pending storage events after lock handoff.
+  await pause();
+  const raw = localStorage.getItem(STATE_KEY);
+  const stored = decodeState(raw);
+  const base = baseline;
+  const next = cloneState(state);
+  const choices = new Map();
+  let accepted;
+  for (;;) {
+    let conflict;
+    accepted = mergeDrafts(base, next, stored, (key, other, mine) => {
+      if (!choices.has(key)) conflict ??= [key, other, mine];
+      return choices.get(key);
+    });
+    if (!conflict) break;
+    choices.set(conflict[0], await chooseDraft(conflict[1], conflict[2]));
+  }
+  if (localStorage.getItem(STATE_KEY) !== raw) { queued = true; return; }
+  let parent = '';
+  try { parent = JSON.parse(raw)?.revision || ''; } catch {}
+  const revision = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ ...accepted, revision, parent }));
+  } catch {
+    showToast(t().storageError);
+    return;
+  }
+  lastWrite = { base, revision, parent };
+  baseline = accepted;
+  if (JSON.stringify(accepted) !== JSON.stringify(next)) {
+    state = mergeDrafts(next, state, accepted, () => true);
+    syncControlsFromState();
+    recompute(false);
+  }
+  await pause();
+}
+
+async function saveState() {
+  queued = true;
+  if (saving) return;
+  saving = true;
+  try {
+    while (queued) {
+      queued = false;
+      if (navigator.locks?.request) await navigator.locks.request(STATE_KEY, commitDraft);
+      else await commitDraft();
+    }
+  } catch {
+    showToast(t().storageError);
+  } finally { saving = false; }
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === null || (event.key === STATE_KEY && !event.newValue)) {
+    lastWrite = null;
+    return;
+  }
+  if (event.key !== STATE_KEY || !lastWrite) return;
+  try {
+    if (event.newValue !== localStorage.getItem(STATE_KEY)) return;
+    const incoming = JSON.parse(event.newValue);
+    const own = lastWrite;
+    lastWrite = null;
+    if (incoming.revision && incoming.revision !== own.revision && incoming.parent === own.parent) {
+      baseline = own.base;
+      saveState();
+    }
+  } catch {}
+});
+
+el('conflict').addEventListener('cancel', event => event.preventDefault());
 
 function showVersionBadge() {
   el('version').textContent = RELEASE + VERSION_SUFFIX;
@@ -121,6 +223,7 @@ function hideToast() {
   try {
     if (toastEl.matches?.(':popover-open')) toastEl.hidePopover();
   } catch {}
+  toastEl.classList.remove('show');
   toastEl.hidden = true;
   undoSnapshot = null;
 }
@@ -128,7 +231,9 @@ function hideToast() {
 function showToast(message, undoData = null) {
   clearTimeout(toastTimer);
   toastText.textContent = message;
-  undoSnapshot = undoData;
+  undoSnapshot = undoData && Object.fromEntries(Object.keys(undoData)
+    .filter(key => state[key] !== undoData[key])
+    .map(key => [key, { before: undoData[key], after: state[key] }]));
   toastUndo.hidden = !undoData;
   toastEl.hidden = false;
   try {
@@ -136,6 +241,7 @@ function showToast(message, undoData = null) {
       toastEl.showPopover();
     }
   } catch {}
+  if (typeof toastEl.showPopover !== 'function') toastEl.classList.add('show');
   toastTimer = setTimeout(hideToast, undoData ? 5000 : 1850);
 }
 
@@ -283,7 +389,12 @@ function makeRow(indexText, titleText, subText, chips) {
   return li;
 }
 
-function renderResults() {
+const pageSize = 200;
+let startRow = 0;
+el('prevPage').onclick = () => renderResults(startRow - pageSize);
+el('nextPage').onclick = () => renderResults(startRow + pageSize);
+
+function renderResults(offset = 0) {
   if (!lastResult) return;
   const words = t();
   const s = lastResult.stats;
@@ -304,24 +415,32 @@ function renderResults() {
     : 'copyLineOnlyA';
   el('copyLineLabel').textContent = words[copyKey];
 
+  // Limit only the rendered rows. Copy, filtering and export use the full data.
   const view = filteredView();
+  const count = state.tab === 'dupes' ? view.dupesA.length + view.dupesB.length : view[state.tab].length;
+  startRow = offset >= 0 && offset < count ? offset : 0;
+  const end = Math.min(count, startRow + pageSize);
+  el('resultPages').hidden = count <= pageSize;
+  el('prevPage').disabled = !startRow;
+  el('nextPage').disabled = end === count;
+  el('pageRange').textContent = count ? (startRow + 1) + '–' + end + ' / ' + count : '';
   const frag = document.createDocumentFragment();
   const q = filterQuery();
   let emptyMsg = '';
 
-  if (s.totalA === 0 && s.totalB === 0) {
+  if ((!s.totalA && !s.totalB) || (!s.totalA && state.tab === 'onlyA') || (!s.totalB && state.tab === 'onlyB')) {
     emptyMsg = words.emptyNoData;
   } else if (state.tab === 'onlyA') {
-    view.onlyA.forEach((item, i) => {
+    view.onlyA.slice(startRow, end).forEach((item, i) => {
       const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
       if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
       if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
       const sub = item.raw !== item.display ? item.raw : '';
-      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+      frag.append(makeRow(String(startRow + i + 1), item.display, sub, chips));
     });
     if (!view.onlyA.length) emptyMsg = q && s.onlyA > 0 ? words.emptyFiltered : words.emptyOnlyA;
   } else if (state.tab === 'both') {
-    view.both.forEach((pair, i) => {
+    view.both.slice(startRow, end).forEach((pair, i) => {
       const label = pair.a.name || pair.a.display;
       const sub = `A: ${pair.a.raw}  ↔  B: ${pair.b.raw}`;
       const matchBadge = matchTypeLabel(pair.matchType) + (pair.matchKey && pair.matchType !== 'name' ? ` ${pair.matchKey}` : '');
@@ -329,42 +448,45 @@ function renderResults() {
         makeChip(matchBadge, 'chip-match'),
         makeChip(`A#${pair.a.lineNo} · B#${pair.b.lineNo}`, 'chip-line')
       ];
-      frag.append(makeRow(String(i + 1), label, sub, chips));
+      frag.append(makeRow(String(startRow + i + 1), label, sub, chips));
     });
     if (!view.both.length) emptyMsg = q && s.both > 0 ? words.emptyFiltered : words.emptyBoth;
   } else if (state.tab === 'onlyB') {
-    view.onlyB.forEach((item, i) => {
+    view.onlyB.slice(startRow, end).forEach((item, i) => {
       const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
       if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
       if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
       const sub = item.raw !== item.display ? item.raw : '';
-      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+      frag.append(makeRow(String(startRow + i + 1), item.display, sub, chips));
     });
     if (!view.onlyB.length) emptyMsg = q && s.onlyB > 0 ? words.emptyFiltered : words.emptyOnlyB;
   } else {
-    const appendGroup = (title, groups) => {
-      if (!groups.length) return;
+    const appendGroup = (title, groups, preceding = 0) => {
+      const first = Math.max(0, startRow - preceding);
+      const page = groups.slice(first, Math.max(0, end - preceding));
+      if (!page.length) return;
       const head = document.createElement('li');
       head.className = 'result-group-head';
       head.textContent = title;
       frag.append(head);
-      groups.forEach((g, i) => {
+      page.forEach((g, i) => {
         const sub = g.items.map(x => `${fmt(words.lineTag, { n: x.lineNo })}: ${x.raw}`).join(' / ');
         const chips = [
           makeChip(`×${g.count}`, 'chip-warn'),
           makeChip(fmt(words.linesTag, { s: g.lineNos.join(', ') }), 'chip-line')
         ];
-        frag.append(makeRow(String(i + 1), g.label, sub, chips));
+        frag.append(makeRow(String(first + i + 1), g.label, sub, chips));
       });
     };
     appendGroup(words.dupeGroupA, view.dupesA);
-    appendGroup(words.dupeGroupB, view.dupesB);
+    appendGroup(words.dupeGroupB, view.dupesB, view.dupesA.length);
     if (!view.dupesA.length && !view.dupesB.length) {
       emptyMsg = q && s.dupeTotal > 0 ? words.emptyFiltered : words.emptyDupes;
     }
   }
 
   resultList.replaceChildren(frag);
+  resultList.scrollTop = 0;
   resultEmpty.textContent = emptyMsg;
   resultEmpty.hidden = !emptyMsg;
   el('invariantNote').textContent = fmt(words.invariantText, {
@@ -387,6 +509,14 @@ function recompute(persist = true) {
     colA: safeColA,
     colB: safeColB
   });
+  if (state.mode === 'exact') {
+    colAWrap.hidden = colBWrap.hidden = true;
+    el('cleanSettings').hidden = true;
+    renderResults();
+    if (persist) saveState();
+    return;
+  }
+  el('cleanSettings').hidden = false;
   const nextColA = syncColumnSelect(colA, colAWrap, lastResult.tableA, safeColA);
   const nextColB = syncColumnSelect(colB, colBWrap, lastResult.tableB, safeColB);
   if (nextColA !== safeColA || nextColB !== safeColB) {
@@ -423,6 +553,12 @@ function translate() {
     if (words[key]) node.placeholder = words[key];
   }
   ignoreKeywords.placeholder = words.ignorePlaceholder;
+  for (const side of ['A', 'B']) {
+    el('paste' + side).setAttribute('aria-label', words.pasteShort + ' ' + side);
+    el('clear' + side).setAttribute('aria-label', words.clearShort + ' ' + side);
+  }
+  el('feedback').setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=list-match&v=' + RELEASE + '&lang=' + code);
+  el('moreApps').setAttribute('aria-label', words.moreAppsAria);
   msgPrefix.value = activePrefix();
   showVersionBadge();
   recompute(false);
@@ -546,6 +682,8 @@ el('pasteB').onclick = () => pasteInto('B');
 // Sample / Swap / Clear + Undo
 el('loadSample').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  prev.mode = state.mode;
+  prev.tab = state.tab;
   state.rawA = SAMPLE_LIST_A;
   state.rawB = SAMPLE_LIST_B;
   state.mode = 'smart';
@@ -592,10 +730,9 @@ el('clearB').onclick = () => {
 
 toastUndo.onclick = () => {
   if (!undoSnapshot) return;
-  state.rawA = undoSnapshot.rawA;
-  state.rawB = undoSnapshot.rawB;
-  state.colA = undoSnapshot.colA;
-  state.colB = undoSnapshot.colB;
+  for (const [key, change] of Object.entries(undoSnapshot)) {
+    if (state[key] === change.after) state[key] = change.before;
+  }
   undoSnapshot = null;
   syncControlsFromState();
   recompute(true);
@@ -653,7 +790,11 @@ el('exportCsv').onclick = () => {
   if (!lastResult || (lastResult.stats.totalA === 0 && lastResult.stats.totalB === 0)) return;
   const words = t();
   const isZh = currentLang().startsWith('zh');
-  const csv = buildResultCsv(lastResult, isZh ? undefined : {
+  const csv = buildResultCsv(lastResult, isZh ? undefined : currentLang() === 'ar' ? {
+    category: 'الفئة', label: 'الاسم', key: 'مفتاح المطابقة',
+    lineA: 'السطر A', rawA: 'النص A', lineB: 'السطر B', rawB: 'النص B',
+    onlyA: 'في A فقط', both: 'متطابق', onlyB: 'في B فقط', dupeA: 'مكرر A', dupeB: 'مكرر B'
+  } : {
     category: 'Category', label: 'Display Name', key: 'Match Key',
     lineA: 'Line A', rawA: 'Raw A', lineB: 'Line B', rawB: 'Raw B',
     onlyA: 'Only in A', both: 'Matched', onlyB: 'Only in B',

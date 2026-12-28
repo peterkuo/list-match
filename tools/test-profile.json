@@ -1,0 +1,596 @@
+{
+  "schemaVersion": 1,
+  "status": "confirmed",
+  "device": "general",
+  "checkedVersion": "v004",
+  "sources": [
+    {
+      "id": "devices",
+      "kind": "approved",
+      "source": "webapp-kit/design.md",
+      "section": "適用範圍與裝置優先順序",
+      "scope": "一般全裝置工具的共同起點",
+      "reason": "依實際用途確認輸入與支援範圍",
+      "version": "2026-12-28"
+    },
+    {
+      "id": "project",
+      "kind": "approved",
+      "source": "AGENTS.md",
+      "section": "本專案特有需求",
+      "scope": "list-match",
+      "reason": "團購主等以兩份名單核對款項，提交或重複登記需逐筆保留。只用隔離合成資料，驗證原文與智慧比對、來源行、隱私及匯出。",
+      "version": "v004"
+    },
+    {
+      "id": "decision",
+      "kind": "approved",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "第一層 · 願景、憲法與真人原話",
+      "scope": "list-match",
+      "reason": "團購主等以兩份名單核對款項，提交或重複登記需逐筆保留。只用隔離合成資料，驗證原文與智慧比對、來源行、隱私及匯出。",
+      "version": "v004"
+    },
+    {
+      "id": "limits",
+      "kind": "limitation",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "第二層 · 技術真相與決策依據",
+      "scope": "list-match",
+      "reason": "智慧配對的姓名與號碼衝突、Beta 三語全譯及次要語系核心操作、單檔無歷史區。",
+      "version": "v004"
+    },
+    {
+      "id": "usage",
+      "kind": "approved",
+      "source": "README.md",
+      "section": "主要功能、隱私與離線使用",
+      "scope": "list-match",
+      "reason": "團購主等以兩份名單核對款項，提交或重複登記需逐筆保留。只用隔離合成資料，驗證原文與智慧比對、來源行、隱私及匯出。",
+      "version": "v004"
+    },
+    {
+      "id": "check",
+      "kind": "limitation",
+      "scope": "裝置與權限",
+      "reason": "行動安裝、剪貼簿、LINE 排版需以實機驗證。",
+      "source": "docs/HANDOFF.md",
+      "section": "實機待測項目與下一步",
+      "version": "v003"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "reconcile",
+      "name": "兩份名單一對一、整行原文與重複分組",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "unicode-rtl"
+        }
+      ]
+    },
+    {
+      "id": "persist",
+      "name": "雙頁交錯保存與復原，空白及 1200 筆",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "unicode-rtl"
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "name": "篩選、複製與 CSV 輸出，分享僅含正式網址",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "unicode-rtl"
+        }
+      ]
+    },
+    {
+      "id": "clipboard",
+      "name": "實體剪貼簿權限與貼入 LINE 排版",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage",
+        "check"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "system-clipboard",
+            "LINE"
+          ],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "具剪貼簿權限的系統與 LINE",
+          "fallback": "無權限時保留手動貼上與複製",
+          "reason": "交接要求系統貼上與 LINE 排版",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "system-clipboard",
+            "LINE"
+          ],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "具剪貼簿權限的系統與 LINE",
+          "fallback": "無權限時保留手動貼上與複製",
+          "reason": "交接要求系統貼上與 LINE 排版",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [
+            "system-clipboard",
+            "LINE"
+          ],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "具剪貼簿權限的系統與 LINE",
+          "fallback": "無權限時保留手動貼上與複製",
+          "reason": "交接要求系統貼上與 LINE 排版",
+          "variant": "unicode-rtl"
+        }
+      ]
+    },
+    {
+      "id": "install",
+      "name": "手機主畫面啟動後檢查安全區與更新",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage",
+        "check"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "installed-mobile-pwa"
+          ],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "具備主畫面安裝環境的手機",
+          "fallback": "保留瀏覽器與離線單檔使用方式",
+          "reason": "iOS Safari 和 Android Chrome 加入主畫面後的瀏海、狀態列與更新模式",
+          "variant": "unicode-rtl"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "installed-mobile-pwa"
+          ],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "具備主畫面安裝環境的手機",
+          "fallback": "保留瀏覽器與離線單檔使用方式",
+          "reason": "iOS Safari 和 Android Chrome 加入主畫面後的瀏海、狀態列與更新模式",
+          "variant": "unicode-rtl"
+        }
+      ]
+    }
+  ]
+}

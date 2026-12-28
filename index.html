@@ -42,16 +42,14 @@
           <div class="brand-title-row">
             <h1 id="appTitle" data-text="appTitle">名單對帳器</h1>
             <div class="meta-line" dir="ltr">
-              <small id="version">v002 · Beta</small>
+              <small id="version">v004 · Beta</small>
               <span class="meta-dot" aria-hidden="true">·</span>
               <span class="byline">by TaiOne</span>
             </div>
           </div>
-          <p class="brand-sub" data-text="appSubtitle">左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付</p>
         </div>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="語言"></select>
         <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"></circle>
@@ -62,6 +60,7 @@
       </div>
     </header>
 
+    <p class="brand-sub" data-text="appSubtitle">左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付</p>
     <section class="inputs-grid" aria-label="輸入名單">
       <div class="card input-card">
         <div class="card-head">
@@ -79,7 +78,7 @@
           <label for="colA" data-text="columnSelect">比對欄位</label>
           <select id="colA"></select>
         </div>
-        <textarea id="listA" spellcheck="false" autocomplete="off" data-placeholder="listAPlaceholder" placeholder="貼上 A 名單，每行一筆&#10;例如：1. 王小明 +1 0912-345-678"></textarea>
+        <textarea id="listA" maxlength="200000" spellcheck="false" autocomplete="off" data-placeholder="listAPlaceholder" placeholder="貼上 A 名單，每行一筆&#10;例如：1. 王小明 +1 0912-345-678"></textarea>
       </div>
 
       <div class="card input-card">
@@ -98,7 +97,7 @@
           <label for="colB" data-text="columnSelect">比對欄位</label>
           <select id="colB"></select>
         </div>
-        <textarea id="listB" spellcheck="false" autocomplete="off" data-placeholder="listBPlaceholder" placeholder="貼上 B 名單，每行一筆（支援 Excel／表單多欄貼上）"></textarea>
+        <textarea id="listB" maxlength="200000" spellcheck="false" autocomplete="off" data-placeholder="listBPlaceholder" placeholder="貼上 B 名單，每行一筆（支援 Excel／表單多欄貼上）"></textarea>
       </div>
     </section>
 
@@ -245,6 +244,11 @@
 
       <div id="resultPanel" class="result-panel" role="tabpanel">
         <ul id="resultList" class="result-list"></ul>
+        <div class="result-pages" id="resultPages" hidden>
+          <button class="btn btn-ghost" id="prevPage" type="button" data-text="prevPage"></button>
+          <span class="tabular" dir="ltr" id="pageRange" role="status"></span>
+          <button class="btn btn-ghost" id="nextPage" type="button" data-text="nextPage"></button>
+        </div>
         <p id="resultEmpty" class="empty-state"></p>
       </div>
 
@@ -272,6 +276,9 @@
       <button id="close" aria-label="關閉">×</button>
     </form>
 
+    <label class="language-row"><span data-text="language">語言</span>
+      <select id="language" aria-label="語言"></select>
+    </label>
     <div class="help-share-row">
       <button id="shareLink" type="button" class="btn btn-ghost share-btn">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -316,7 +323,18 @@
     <footer class="dialog-footer">
       <p data-text="author"></p>
       <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=list-match&amp;v=v004&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">回報問題／建議／敲碗</a>
+      <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">查看 TaiOne 的其他應用程式 ↗</a>
     </footer>
+  </dialog>
+  <dialog id="conflict" aria-labelledby="conflictTitle">
+    <form method="dialog">
+      <h2 id="conflictTitle" data-text="conflictTitle">另一分頁也已修改，請選擇保留哪一份</h2>
+      <label><span data-text="otherTab">另一分頁</span><textarea id="storedDraft" readonly dir="auto"></textarea></label>
+      <button class="btn" type="submit" value="stored" id="keepStored" data-text="otherTab">另一分頁</button>
+      <label><span data-text="thisTab">目前分頁</span><textarea id="localDraft" readonly dir="auto"></textarea></label>
+      <button class="btn" type="submit" value="mine" id="keepLocal" data-text="thisTab">目前分頁</button>
+    </form>
   </dialog>
 </body>
 </html>

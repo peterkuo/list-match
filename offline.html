@@ -757,7 +757,6 @@ textarea:focus {
   margin-inline: auto;
   width: fit-content;
   max-width: min(92vw, 32rem);
-  display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
@@ -770,7 +769,8 @@ textarea:focus {
   z-index: 20;
   pointer-events: auto;
 }
-.toast:popover-open { display: flex; }
+.toast:not(:popover-open):not(.show) { display: none; }
+.toast:popover-open, .toast.show { display: flex; }
 .toast[hidden] { display: none; }
 .toast-undo {
   min-height: 34px;
@@ -900,6 +900,37 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+.language-row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
+.dialog-footer a { display: flex; align-items: center; min-height: 44px; }
+#conflict textarea { width: 100%; height: 15vh; min-height: 64px; }
+#conflict button { min-height: 44px; margin: 4px 0 16px; }
+.brand-sub { margin-block: 4px 10px; }
+.row-main { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+  .brand-mark { display: none; }
+  .brand-title-row { gap: 0 6px; }
+  .brand-title-row h1 { font-size: 1rem; }
+  .meta-line { font-size: .78rem; }
+  .mini-btn, .toast-undo { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 370px) {
+  .card-head { flex-wrap: wrap; gap: 4px; }
+  .card-title { flex: 1 0 100%; }
+  .card-meta { width: 100%; }
+  .count-pill { margin-inline-end: auto; }
+}
+
+.result-pages:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+}
+.result-pages button { min-height: 44px; max-width: 100%; white-space: normal; }
 </style>
 </head>
 <body>
@@ -920,16 +951,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <div class="brand-title-row">
             <h1 id="appTitle" data-text="appTitle">名單對帳器</h1>
             <div class="meta-line" dir="ltr">
-              <small id="version">v002 · Beta</small>
+              <small id="version">v004 · Beta</small>
               <span class="meta-dot" aria-hidden="true">·</span>
               <span class="byline">by TaiOne</span>
             </div>
           </div>
-          <p class="brand-sub" data-text="appSubtitle">左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付</p>
         </div>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="語言"></select>
         <button id="help" type="button" class="icon-btn" aria-label="使用說明" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"></circle>
@@ -940,6 +969,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
     </header>
 
+    <p class="brand-sub" data-text="appSubtitle">左貼接龍、右貼匯款，純本機 1 秒抓出誰沒付</p>
     <section class="inputs-grid" aria-label="輸入名單">
       <div class="card input-card">
         <div class="card-head">
@@ -957,7 +987,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <label for="colA" data-text="columnSelect">比對欄位</label>
           <select id="colA"></select>
         </div>
-        <textarea id="listA" spellcheck="false" autocomplete="off" data-placeholder="listAPlaceholder" placeholder="貼上 A 名單，每行一筆&#10;例如：1. 王小明 +1 0912-345-678"></textarea>
+        <textarea id="listA" maxlength="200000" spellcheck="false" autocomplete="off" data-placeholder="listAPlaceholder" placeholder="貼上 A 名單，每行一筆&#10;例如：1. 王小明 +1 0912-345-678"></textarea>
       </div>
 
       <div class="card input-card">
@@ -976,7 +1006,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <label for="colB" data-text="columnSelect">比對欄位</label>
           <select id="colB"></select>
         </div>
-        <textarea id="listB" spellcheck="false" autocomplete="off" data-placeholder="listBPlaceholder" placeholder="貼上 B 名單，每行一筆（支援 Excel／表單多欄貼上）"></textarea>
+        <textarea id="listB" maxlength="200000" spellcheck="false" autocomplete="off" data-placeholder="listBPlaceholder" placeholder="貼上 B 名單，每行一筆（支援 Excel／表單多欄貼上）"></textarea>
       </div>
     </section>
 
@@ -1123,6 +1153,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
       <div id="resultPanel" class="result-panel" role="tabpanel">
         <ul id="resultList" class="result-list"></ul>
+        <div class="result-pages" id="resultPages" hidden>
+          <button class="btn btn-ghost" id="prevPage" type="button" data-text="prevPage"></button>
+          <span class="tabular" dir="ltr" id="pageRange" role="status"></span>
+          <button class="btn btn-ghost" id="nextPage" type="button" data-text="nextPage"></button>
+        </div>
         <p id="resultEmpty" class="empty-state"></p>
       </div>
 
@@ -1150,6 +1185,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <button id="close" aria-label="關閉">×</button>
     </form>
 
+    <label class="language-row"><span data-text="language">語言</span>
+      <select id="language" aria-label="語言"></select>
+    </label>
     <div class="help-share-row">
       <button id="shareLink" type="button" class="btn btn-ghost share-btn">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1194,10 +1232,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
+      <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=list-match&amp;v=v004&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">回報問題／建議／敲碗</a>
+      <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">查看 TaiOne 的其他應用程式 ↗</a>
     </footer>
   </dialog>
+  <dialog id="conflict" aria-labelledby="conflictTitle">
+    <form method="dialog">
+      <h2 id="conflictTitle" data-text="conflictTitle">另一分頁也已修改，請選擇保留哪一份</h2>
+      <label><span data-text="otherTab">另一分頁</span><textarea id="storedDraft" readonly dir="auto"></textarea></label>
+      <button class="btn" type="submit" value="stored" id="keepStored" data-text="otherTab">另一分頁</button>
+      <label><span data-text="thisTab">目前分頁</span><textarea id="localDraft" readonly dir="auto"></textarea></label>
+      <button class="btn" type="submit" value="mine" id="keepLocal" data-text="thisTab">目前分頁</button>
+    </form>
+  </dialog>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1826,6 +1875,260 @@ for (const [code, partial] of Object.entries(localizedCore)) {
   messages[code] = { ...enBase, ...partial };
 }
 
+const taskLabels = {
+  "en": {
+    "conflictTitle": "Choose which draft to save",
+    "otherTab": "Other tab",
+    "thisTab": "This tab",
+    "storageError": "Not saved. Copy your lists before closing.",
+    "toastSampleLoaded": "Sample lists loaded",
+    "pasteShort": "Paste",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish"
+  },
+  "zh-TW": {
+    "conflictTitle": "另一分頁也有修改，請選擇要保留的草稿",
+    "otherTab": "另一分頁",
+    "thisTab": "目前分頁",
+    "storageError": "無法儲存，請在關閉前複製名單。",
+    "toastSampleLoaded": "已載入台灣團購範例",
+    "pasteShort": "貼上",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "feedback": "回報問題／建議／敲碗"
+  },
+  "zh-CN": {
+    "conflictTitle": "另一标签页也有修改，请选择保留哪份草稿",
+    "otherTab": "另一标签页",
+    "thisTab": "当前标签页",
+    "storageError": "未保存，请在关闭前复制名单。",
+    "toastSampleLoaded": "已加载示例名单",
+    "pasteShort": "粘贴",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "feedback": "反馈问题／建议／许愿"
+  },
+  "ja": {
+    "conflictTitle": "保存する下書きを選択",
+    "otherTab": "別のタブ",
+    "thisTab": "このタブ",
+    "storageError": "未保存です。閉じる前にリストをコピーしてください。",
+    "toastSampleLoaded": "サンプルを読み込みました",
+    "pasteShort": "貼り付け",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "moreAppsAria": "TaiOne の他のアプリを見る（新しいタブで開きます）",
+    "feedback": "不具合報告・ご提案・リクエスト"
+  },
+  "ko": {
+    "conflictTitle": "저장할 초안 선택",
+    "otherTab": "다른 탭",
+    "thisTab": "현재 탭",
+    "storageError": "저장 실패. 닫기 전에 목록을 복사하세요.",
+    "toastSampleLoaded": "예시 목록을 불러왔습니다",
+    "pasteShort": "붙여넣기",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
+  },
+  "es": {
+    "conflictTitle": "Elige el borrador que quieres guardar",
+    "otherTab": "Otra pestaña",
+    "thisTab": "Esta pestaña",
+    "storageError": "No se guardó. Copia las listas antes de cerrar.",
+    "toastSampleLoaded": "Listas de ejemplo cargadas",
+    "pasteShort": "Pegar",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsAria": "Más apps de TaiOne (se abre en una nueva pestaña)",
+    "feedback": "Reportar problema / sugerencia / idea"
+  },
+  "pt": {
+    "conflictTitle": "Escolha o rascunho a salvar",
+    "otherTab": "Outra aba",
+    "thisTab": "Esta aba",
+    "storageError": "Não foi salvo. Copie as listas antes de fechar.",
+    "toastSampleLoaded": "Listas de exemplo carregadas",
+    "pasteShort": "Colar",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em uma nova aba)",
+    "feedback": "Relatar problema / sugestão / ideia"
+  },
+  "fr": {
+    "conflictTitle": "Choisissez la version à enregistrer",
+    "otherTab": "Autre onglet",
+    "thisTab": "Cet onglet",
+    "storageError": "Échec de la sauvegarde. Copiez les listes avant de fermer.",
+    "toastSampleLoaded": "Exemples chargés",
+    "pasteShort": "Coller",
+    "moreApps": "Plus d’apps de TaiOne ↗",
+    "moreAppsAria": "Plus d’apps de TaiOne (s’ouvre dans un nouvel onglet)",
+    "feedback": "Signaler un bug / suggestion / idée"
+  },
+  "de": {
+    "conflictTitle": "Entwurf zum Speichern wählen",
+    "otherTab": "Anderer Tab",
+    "thisTab": "Dieser Tab",
+    "storageError": "Nicht gespeichert. Listen vor dem Schließen kopieren.",
+    "toastSampleLoaded": "Beispiellisten geladen",
+    "pasteShort": "Einfügen",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
+  },
+  "it": {
+    "conflictTitle": "Scegli quale bozza salvare",
+    "otherTab": "Altra scheda",
+    "thisTab": "Questa scheda",
+    "storageError": "Salvataggio non riuscito. Copia gli elenchi prima di chiudere.",
+    "toastSampleLoaded": "Elenchi di esempio caricati",
+    "pasteShort": "Incolla",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "feedback": "Segnala problema / suggerimento / idea"
+  },
+  "ru": {
+    "conflictTitle": "Выберите черновик для сохранения",
+    "otherTab": "Другая вкладка",
+    "thisTab": "Эта вкладка",
+    "storageError": "Не сохранено. Скопируйте списки перед закрытием.",
+    "toastSampleLoaded": "Примеры загружены",
+    "pasteShort": "Вставить",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsAria": "Другие приложения TaiOne (откроется в новой вкладке)",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
+  },
+  "tr": {
+    "conflictTitle": "Kaydedilecek taslağı seçin",
+    "otherTab": "Diğer sekme",
+    "thisTab": "Bu sekme",
+    "storageError": "Kaydedilemedi. Kapatmadan önce listeleri kopyalayın.",
+    "toastSampleLoaded": "Örnek listeler yüklendi",
+    "pasteShort": "Yapıştır",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "moreAppsAria": "TaiOne’un diğer uygulamaları (yeni sekmede açılır)",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
+  },
+  "ar": {
+    "conflictTitle": "اختر المسودة التي تريد حفظها",
+    "otherTab": "علامة التبويب الأخرى",
+    "thisTab": "علامة التبويب الحالية",
+    "storageError": "تعذّر الحفظ. انسخ القائمتين قبل الإغلاق.",
+    "toastSampleLoaded": "تم تحميل القائمتين التجريبيتين",
+    "pasteShort": "لصق",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "moreAppsAria": "المزيد من تطبيقات TaiOne (يُفتح في علامة تبويب جديدة)",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "appSubtitle": "ألصق قائمتي التسجيل والدفع لمعرفة من لم يدفع بعد. تتم المقارنة على جهازك فقط.",
+    "listAPlaceholder": "ألصق قائمة التسجيل، كل اسم في سطر",
+    "listBPlaceholder": "ألصق قائمة الدفع، كل اسم في سطر",
+    "columnSelect": "العمود",
+    "colAuto": "تلقائي",
+    "colPrefix": "عمود",
+    "modeExact": "تطابق السطر حرفيًا",
+    "cleanOptions": "التنظيف والاستبعاد",
+    "optNotes": "حذف الملاحظات مثل ‎+1 وحالة الدفع",
+    "optParens": "تجاهل النص بين قوسين",
+    "ignoreLabel": "استبعاد الأسطر التي تحتوي على الكلمات التالية",
+    "ignorePlaceholder": "افصل الكلمات بفاصلة",
+    "filterPlaceholder": "ابحث بالاسم أو الرمز أو الكلمة",
+    "msgPrefixSummary": "تخصيص مقدمة الرسالة",
+    "prefixOnlyA": "نرجو من الأسماء التالية تأكيد الدفع:",
+    "prefixBoth": "تم تأكيد الأسماء التالية:",
+    "prefixOnlyB": "هذه الأسماء غير موجودة في قائمة التسجيل:",
+    "prefixDupes": "يرجى التحقق من الأسماء المتكررة:",
+    "emptyNoData": "ألصق القائمتين أو حمّل مثالًا.",
+    "emptyOnlyA": "تمت مطابقة كل الأسماء في القائمة A.",
+    "emptyOnlyB": "لا توجد أسماء إضافية في القائمة B.",
+    "emptyBoth": "لا توجد تطابقات بعد.",
+    "emptyDupes": "لا توجد تكرارات.",
+    "emptyFiltered": "لا توجد نتائج مطابقة للبحث.",
+    "toastCopiedLine": "تم نسخ الرسالة",
+    "toastCopiedPlain": "تم نسخ القائمة",
+    "toastNothingCopy": "لا يوجد ما يمكن نسخه",
+    "toastExported": "تم تصدير ملف CSV",
+    "toastCleared": "تم مسح القائمتين",
+    "toastClearedA": "تم مسح القائمة A",
+    "toastClearedB": "تم مسح القائمة B",
+    "toastSwapped": "تم تبديل القائمتين",
+    "toastShareCopied": "تم نسخ الرابط",
+    "toastRestored": "تمت استعادة القائمتين",
+    "toastPastedA": "تم اللصق في القائمة A",
+    "toastPastedB": "تم اللصق في القائمة B",
+    "toastPasteEmpty": "الحافظة فارغة",
+    "toastPasteFallback": "اضغط Ctrl+V أو اضغط مطولًا للصق",
+    "lineTag": "السطر {n}",
+    "linesTag": "الأسطر {s}",
+    "dupWarn": "مكرر",
+    "noKeyWarn": "بيانات ناقصة",
+    "dupeGroupA": "تكرارات القائمة A",
+    "dupeGroupB": "تكرارات القائمة B",
+    "matchPhone": "الهاتف",
+    "matchName": "الاسم",
+    "matchExact": "السطر",
+    "matchAcct5": "آخر 5 أرقام من الحساب",
+    "matchPhone3": "آخر 3 أرقام من الهاتف",
+    "countMsg": "الإجمالي {n}",
+    "countClean": "المفعّل {active}",
+    "invariantText": "القائمة A ‏{a}، المتطابق {m}، المعلّق {oa} · القائمة B ‏{b}، الإضافي {ob}"
+  },
+  "hi": {
+    "conflictTitle": "सहेजने के लिए मसौदा चुनें",
+    "otherTab": "दूसरा टैब",
+    "thisTab": "यह टैब",
+    "storageError": "सहेजा नहीं गया। बंद करने से पहले सूचियाँ कॉपी करें।",
+    "toastSampleLoaded": "उदाहरण सूचियाँ लोड हुईं",
+    "pasteShort": "पेस्ट करें",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "moreAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलेगा)",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
+  },
+  "bn": {
+    "conflictTitle": "কোন খসড়াটি রাখবেন বেছে নিন",
+    "otherTab": "অন্য ট্যাব",
+    "thisTab": "এই ট্যাব",
+    "storageError": "সংরক্ষণ হয়নি। বন্ধ করার আগে তালিকা কপি করুন।",
+    "toastSampleLoaded": "নমুনা তালিকা লোড হয়েছে",
+    "pasteShort": "পেস্ট",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
+    "moreAppsAria": "TaiOne-এর অন্যান্য অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
+  },
+  "id": {
+    "conflictTitle": "Pilih draf yang ingin disimpan",
+    "otherTab": "Tab lain",
+    "thisTab": "Tab ini",
+    "storageError": "Gagal menyimpan. Salin daftar sebelum menutup.",
+    "toastSampleLoaded": "Daftar contoh dimuat",
+    "pasteShort": "Tempel",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "moreAppsAria": "Aplikasi TaiOne lainnya (terbuka di tab baru)",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
+  },
+  "vi": {
+    "conflictTitle": "Chọn bản nháp cần lưu",
+    "otherTab": "Thẻ khác",
+    "thisTab": "Thẻ này",
+    "storageError": "Chưa lưu. Hãy sao chép danh sách trước khi đóng.",
+    "toastSampleLoaded": "Đã tải danh sách mẫu",
+    "pasteShort": "Dán",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
+  },
+  "th": {
+    "conflictTitle": "เลือกฉบับร่างที่จะบันทึก",
+    "otherTab": "แท็บอื่น",
+    "thisTab": "แท็บนี้",
+    "storageError": "บันทึกไม่ได้ โปรดคัดลอกรายการก่อนปิด",
+    "toastSampleLoaded": "โหลดรายการตัวอย่างแล้ว",
+    "pasteShort": "วาง",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsAria": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
+  }
+};
+for (const [code, labels] of Object.entries(taskLabels)) Object.assign(messages[code], labels);
+
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
@@ -1843,6 +2146,18 @@ function detectLanguage(preferences, language) {
 }
 
 if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+
+const resultPagesLabels = {
+  en: ['Previous', 'Next'], 'zh-TW': ['上一頁', '下一頁'], 'zh-CN': ['上一页', '下一页'],
+  ja: ['前へ', '次へ'], ko: ['이전', '다음'], es: ['Anterior', 'Siguiente'],
+  pt: ['Anterior', 'Seguinte'], fr: ['Précédent', 'Suivant'], de: ['Zurück', 'Weiter'],
+  it: ['Indietro', 'Avanti'], ru: ['Назад', 'Далее'], tr: ['Önceki', 'Sonraki'],
+  ar: ['السابق', 'التالي'], hi: ['पिछला', 'अगला'], bn: ['আগের', 'পরের'],
+  id: ['Sebelumnya', 'Berikutnya'], vi: ['Trước', 'Sau'], th: ['ก่อนหน้า', 'ถัดไป']
+};
+for (const [code, [prevPage, nextPage]] of Object.entries(resultPagesLabels)) {
+  Object.assign(messages[code], { prevPage, nextPage });
+}
 </script>
 <script>
 'use strict';
@@ -2069,6 +2384,21 @@ function parseIgnoreKeywords(raw) {
 function parseList(rawText, options, sideCol) {
   const opts = { ...DEFAULT_MATCH_OPTIONS, ...options };
   const rawLines = String(rawText || '').split(/\r\n|\n|\r/);
+  // The exact mode is an identity comparison, independent of column
+  // detection, normalisation, keyword exclusion and separator recognition.
+  if (opts.mode === 'exact') {
+    const entries = [];
+    rawLines.forEach((raw, i) => {
+      if (!raw.trim()) return;
+      entries.push({
+        id: entries.length, lineNo: i + 1, raw, display: raw, cleaned: raw,
+        name: '', nameKey: '', phone: '', phone3: '', acct5: '',
+        exactKey: raw, primaryKey: raw
+      });
+    });
+    return { entries, nonEmptyCount: entries.length, ignoredCount: 0,
+      tableInfo: { delimiter: null, columns: 0 } };
+  }
   const tableInfo = detectDelimiter(rawText);
   const colIndex = sideCol !== 'auto' && /^\d+$/.test(String(sideCol)) ? Number(sideCol) : -1;
   const ignoreWords = parseIgnoreKeywords(opts.ignoreKeywords);
@@ -2155,7 +2485,6 @@ function parseList(rawText, options, sideCol) {
     if (opts.mode === 'name') primaryKey = nameKey;
     else if (opts.mode === 'phone3') primaryKey = phone3;
     else if (opts.mode === 'acct5') primaryKey = acct5;
-    else if (opts.mode === 'exact') primaryKey = exactKey;
     else primaryKey = phone || nameKey || acct5 || exactKey || phone3;
 
     entries.push({
@@ -2312,9 +2641,20 @@ function reconcileLists(rawA, rawB, options = {}) {
     runRound((a, b) => a.phone3 && b.phone3 && a.phone3 === b.phone3 && (!a.phone || !b.phone || a.phone === b.phone),
       'phone3', a => a.phone3);
   } else {
-    const matchType = opts.mode;
-    runRound((a, b) => Boolean(a.primaryKey && b.primaryKey && a.primaryKey === b.primaryKey),
-      matchType, a => a.primaryKey);
+    // Keep FIFO duplicates in source order without rescanning all of B
+    // for every row when the user pastes a long list.
+    const queues = new Map();
+    for (const item of listB) {
+      if (!item.primaryKey) continue;
+      if (!queues.has(item.primaryKey)) queues.set(item.primaryKey, { rows: [], offset: 0 });
+      queues.get(item.primaryKey).rows.push(item);
+    }
+    for (const item of listA) {
+      const bucket = queues.get(item.primaryKey);
+      if (bucket && bucket.offset < bucket.rows.length) {
+        pair(item, bucket.rows[bucket.offset++], opts.mode, item.primaryKey);
+      }
+    }
   }
 
   const dupesA = findInternalDuplicates(listA, opts.mode);
@@ -2394,7 +2734,7 @@ function formatLineMessage(tab, items, prefix, options = {}) {
 
 function csvSafeCell(value) {
   let s = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/^(?:[\t\r\n]|\s*[=+\-@])/.test(s)) s = "'" + s;
   return '"' + s.replaceAll('"', '""') + '"';
 }
 
@@ -2552,41 +2892,143 @@ function fmt(template, vars) {
   return String(template || '').replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 }
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STATE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
-    if (typeof parsed.rawA === 'string') state.rawA = parsed.rawA.slice(0, 200000);
-    if (typeof parsed.rawB === 'string') state.rawB = parsed.rawB.slice(0, 200000);
-    if (VALID_MODES.has(parsed.mode)) state.mode = parsed.mode;
-    if (VALID_TABS.has(parsed.tab)) state.tab = parsed.tab;
-    for (const k of Object.keys(optEls)) {
-      if (typeof parsed[k] === 'boolean') state[k] = parsed[k];
-    }
-    if (typeof parsed.ignoreKeywords === 'string') state.ignoreKeywords = parsed.ignoreKeywords.slice(0, 400);
-    if (parsed.colA === 'auto' || /^\d+$/.test(String(parsed.colA))) state.colA = String(parsed.colA);
-    if (parsed.colB === 'auto' || /^\d+$/.test(String(parsed.colB))) state.colB = String(parsed.colB);
-    if (parsed.customPrefixes && typeof parsed.customPrefixes === 'object' && !Array.isArray(parsed.customPrefixes)) {
-      for (const tab of VALID_TABS) {
-        if (typeof parsed.customPrefixes[tab] === 'string') {
-          state.customPrefixes[tab] = parsed.customPrefixes[tab].slice(0, 300);
-        }
+const cloneState = value => ({ ...value, customPrefixes: { ...value.customPrefixes } });
+const emptyState = cloneState(state);
+
+function decodeState(raw) {
+  const state = cloneState(emptyState);
+  if (!raw) return state;
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return state; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return state;
+  if (typeof parsed.rawA === 'string') state.rawA = parsed.rawA.slice(0, 200000);
+  if (typeof parsed.rawB === 'string') state.rawB = parsed.rawB.slice(0, 200000);
+  if (VALID_MODES.has(parsed.mode)) state.mode = parsed.mode;
+  if (VALID_TABS.has(parsed.tab)) state.tab = parsed.tab;
+  for (const k of Object.keys(optEls)) {
+    if (typeof parsed[k] === 'boolean') state[k] = parsed[k];
+  }
+  if (typeof parsed.ignoreKeywords === 'string') state.ignoreKeywords = parsed.ignoreKeywords.slice(0, 400);
+  if (parsed.colA === 'auto' || /^\d+$/.test(String(parsed.colA))) state.colA = String(parsed.colA);
+  if (parsed.colB === 'auto' || /^\d+$/.test(String(parsed.colB))) state.colB = String(parsed.colB);
+  if (parsed.customPrefixes && typeof parsed.customPrefixes === 'object' && !Array.isArray(parsed.customPrefixes)) {
+    for (const tab of VALID_TABS) {
+      if (typeof parsed.customPrefixes[tab] === 'string') {
+        state.customPrefixes[tab] = parsed.customPrefixes[tab].slice(0, 300);
       }
     }
-  } catch {
-    // Ignore corrupted storage and proceed with clean defaults.
   }
+  return state;
 }
 
-function saveState() {
-  try {
-    localStorage.setItem(STATE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage quota or privacy mode must never block the tool.
-  }
+function loadState() {
+  try { state = decodeState(localStorage.getItem(STATE_KEY)); } catch {}
+  baseline = cloneState(state);
 }
+
+// Resolve edits against what was actually displayed in this tab. A stale
+// untouched field must never replace a more recent value in another tab.
+function mergeDrafts(base, local, stored, decide) {
+  const merged = { ...stored };
+  for (const key of Object.keys(local)) {
+    if (key === 'customPrefixes') {
+      merged[key] = mergeDrafts(base[key], local[key], stored[key], decide);
+    } else if (local[key] !== base[key] &&
+        (base[key] === stored[key] || local[key] === stored[key] || decide(key, stored[key], local[key]))) {
+      merged[key] = local[key];
+    }
+  }
+  return merged;
+}
+
+function chooseDraft(other, mine) {
+  const modal = el('conflict');
+  el('storedDraft').value = String(other ?? '');
+  el('localDraft').value = String(mine ?? '');
+  modal.returnValue = '';
+  return new Promise(resolve => {
+    modal.addEventListener('close', () => {
+      el('storedDraft').value = el('localDraft').value = '';
+      resolve(modal.returnValue === 'mine');
+    }, { once: true });
+    modal.showModal();
+  });
+}
+
+let baseline, lastWrite, saving = false, queued = false;
+const pause = () => new Promise(resolve => setTimeout(resolve, 15));
+async function commitDraft() {
+  // Let other renderers deliver any pending storage events after lock handoff.
+  await pause();
+  const raw = localStorage.getItem(STATE_KEY);
+  const stored = decodeState(raw);
+  const base = baseline;
+  const next = cloneState(state);
+  const choices = new Map();
+  let accepted;
+  for (;;) {
+    let conflict;
+    accepted = mergeDrafts(base, next, stored, (key, other, mine) => {
+      if (!choices.has(key)) conflict ??= [key, other, mine];
+      return choices.get(key);
+    });
+    if (!conflict) break;
+    choices.set(conflict[0], await chooseDraft(conflict[1], conflict[2]));
+  }
+  if (localStorage.getItem(STATE_KEY) !== raw) { queued = true; return; }
+  let parent = '';
+  try { parent = JSON.parse(raw)?.revision || ''; } catch {}
+  const revision = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ ...accepted, revision, parent }));
+  } catch {
+    showToast(t().storageError);
+    return;
+  }
+  lastWrite = { base, revision, parent };
+  baseline = accepted;
+  if (JSON.stringify(accepted) !== JSON.stringify(next)) {
+    state = mergeDrafts(next, state, accepted, () => true);
+    syncControlsFromState();
+    recompute(false);
+  }
+  await pause();
+}
+
+async function saveState() {
+  queued = true;
+  if (saving) return;
+  saving = true;
+  try {
+    while (queued) {
+      queued = false;
+      if (navigator.locks?.request) await navigator.locks.request(STATE_KEY, commitDraft);
+      else await commitDraft();
+    }
+  } catch {
+    showToast(t().storageError);
+  } finally { saving = false; }
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === null || (event.key === STATE_KEY && !event.newValue)) {
+    lastWrite = null;
+    return;
+  }
+  if (event.key !== STATE_KEY || !lastWrite) return;
+  try {
+    if (event.newValue !== localStorage.getItem(STATE_KEY)) return;
+    const incoming = JSON.parse(event.newValue);
+    const own = lastWrite;
+    lastWrite = null;
+    if (incoming.revision && incoming.revision !== own.revision && incoming.parent === own.parent) {
+      baseline = own.base;
+      saveState();
+    }
+  } catch {}
+});
+
+el('conflict').addEventListener('cancel', event => event.preventDefault());
 
 function showVersionBadge() {
   el('version').textContent = RELEASE + VERSION_SUFFIX;
@@ -2598,6 +3040,7 @@ function hideToast() {
   try {
     if (toastEl.matches?.(':popover-open')) toastEl.hidePopover();
   } catch {}
+  toastEl.classList.remove('show');
   toastEl.hidden = true;
   undoSnapshot = null;
 }
@@ -2605,7 +3048,9 @@ function hideToast() {
 function showToast(message, undoData = null) {
   clearTimeout(toastTimer);
   toastText.textContent = message;
-  undoSnapshot = undoData;
+  undoSnapshot = undoData && Object.fromEntries(Object.keys(undoData)
+    .filter(key => state[key] !== undoData[key])
+    .map(key => [key, { before: undoData[key], after: state[key] }]));
   toastUndo.hidden = !undoData;
   toastEl.hidden = false;
   try {
@@ -2613,6 +3058,7 @@ function showToast(message, undoData = null) {
       toastEl.showPopover();
     }
   } catch {}
+  if (typeof toastEl.showPopover !== 'function') toastEl.classList.add('show');
   toastTimer = setTimeout(hideToast, undoData ? 5000 : 1850);
 }
 
@@ -2760,7 +3206,12 @@ function makeRow(indexText, titleText, subText, chips) {
   return li;
 }
 
-function renderResults() {
+const pageSize = 200;
+let startRow = 0;
+el('prevPage').onclick = () => renderResults(startRow - pageSize);
+el('nextPage').onclick = () => renderResults(startRow + pageSize);
+
+function renderResults(offset = 0) {
   if (!lastResult) return;
   const words = t();
   const s = lastResult.stats;
@@ -2781,24 +3232,32 @@ function renderResults() {
     : 'copyLineOnlyA';
   el('copyLineLabel').textContent = words[copyKey];
 
+  // Limit only the rendered rows. Copy, filtering and export use the full data.
   const view = filteredView();
+  const count = state.tab === 'dupes' ? view.dupesA.length + view.dupesB.length : view[state.tab].length;
+  startRow = offset >= 0 && offset < count ? offset : 0;
+  const end = Math.min(count, startRow + pageSize);
+  el('resultPages').hidden = count <= pageSize;
+  el('prevPage').disabled = !startRow;
+  el('nextPage').disabled = end === count;
+  el('pageRange').textContent = count ? (startRow + 1) + '–' + end + ' / ' + count : '';
   const frag = document.createDocumentFragment();
   const q = filterQuery();
   let emptyMsg = '';
 
-  if (s.totalA === 0 && s.totalB === 0) {
+  if ((!s.totalA && !s.totalB) || (!s.totalA && state.tab === 'onlyA') || (!s.totalB && state.tab === 'onlyB')) {
     emptyMsg = words.emptyNoData;
   } else if (state.tab === 'onlyA') {
-    view.onlyA.forEach((item, i) => {
+    view.onlyA.slice(startRow, end).forEach((item, i) => {
       const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
       if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
       if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
       const sub = item.raw !== item.display ? item.raw : '';
-      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+      frag.append(makeRow(String(startRow + i + 1), item.display, sub, chips));
     });
     if (!view.onlyA.length) emptyMsg = q && s.onlyA > 0 ? words.emptyFiltered : words.emptyOnlyA;
   } else if (state.tab === 'both') {
-    view.both.forEach((pair, i) => {
+    view.both.slice(startRow, end).forEach((pair, i) => {
       const label = pair.a.name || pair.a.display;
       const sub = `A: ${pair.a.raw}  ↔  B: ${pair.b.raw}`;
       const matchBadge = matchTypeLabel(pair.matchType) + (pair.matchKey && pair.matchType !== 'name' ? ` ${pair.matchKey}` : '');
@@ -2806,42 +3265,45 @@ function renderResults() {
         makeChip(matchBadge, 'chip-match'),
         makeChip(`A#${pair.a.lineNo} · B#${pair.b.lineNo}`, 'chip-line')
       ];
-      frag.append(makeRow(String(i + 1), label, sub, chips));
+      frag.append(makeRow(String(startRow + i + 1), label, sub, chips));
     });
     if (!view.both.length) emptyMsg = q && s.both > 0 ? words.emptyFiltered : words.emptyBoth;
   } else if (state.tab === 'onlyB') {
-    view.onlyB.forEach((item, i) => {
+    view.onlyB.slice(startRow, end).forEach((item, i) => {
       const chips = [makeChip(fmt(words.lineTag, { n: item.lineNo }), 'chip-line')];
       if (item.isDuplicate) chips.push(makeChip(words.dupWarn, 'chip-warn'));
       if (item.noKey) chips.push(makeChip(words.noKeyWarn, 'chip-warn'));
       const sub = item.raw !== item.display ? item.raw : '';
-      frag.append(makeRow(String(i + 1), item.display, sub, chips));
+      frag.append(makeRow(String(startRow + i + 1), item.display, sub, chips));
     });
     if (!view.onlyB.length) emptyMsg = q && s.onlyB > 0 ? words.emptyFiltered : words.emptyOnlyB;
   } else {
-    const appendGroup = (title, groups) => {
-      if (!groups.length) return;
+    const appendGroup = (title, groups, preceding = 0) => {
+      const first = Math.max(0, startRow - preceding);
+      const page = groups.slice(first, Math.max(0, end - preceding));
+      if (!page.length) return;
       const head = document.createElement('li');
       head.className = 'result-group-head';
       head.textContent = title;
       frag.append(head);
-      groups.forEach((g, i) => {
+      page.forEach((g, i) => {
         const sub = g.items.map(x => `${fmt(words.lineTag, { n: x.lineNo })}: ${x.raw}`).join(' / ');
         const chips = [
           makeChip(`×${g.count}`, 'chip-warn'),
           makeChip(fmt(words.linesTag, { s: g.lineNos.join(', ') }), 'chip-line')
         ];
-        frag.append(makeRow(String(i + 1), g.label, sub, chips));
+        frag.append(makeRow(String(first + i + 1), g.label, sub, chips));
       });
     };
     appendGroup(words.dupeGroupA, view.dupesA);
-    appendGroup(words.dupeGroupB, view.dupesB);
+    appendGroup(words.dupeGroupB, view.dupesB, view.dupesA.length);
     if (!view.dupesA.length && !view.dupesB.length) {
       emptyMsg = q && s.dupeTotal > 0 ? words.emptyFiltered : words.emptyDupes;
     }
   }
 
   resultList.replaceChildren(frag);
+  resultList.scrollTop = 0;
   resultEmpty.textContent = emptyMsg;
   resultEmpty.hidden = !emptyMsg;
   el('invariantNote').textContent = fmt(words.invariantText, {
@@ -2864,6 +3326,14 @@ function recompute(persist = true) {
     colA: safeColA,
     colB: safeColB
   });
+  if (state.mode === 'exact') {
+    colAWrap.hidden = colBWrap.hidden = true;
+    el('cleanSettings').hidden = true;
+    renderResults();
+    if (persist) saveState();
+    return;
+  }
+  el('cleanSettings').hidden = false;
   const nextColA = syncColumnSelect(colA, colAWrap, lastResult.tableA, safeColA);
   const nextColB = syncColumnSelect(colB, colBWrap, lastResult.tableB, safeColB);
   if (nextColA !== safeColA || nextColB !== safeColB) {
@@ -2900,6 +3370,12 @@ function translate() {
     if (words[key]) node.placeholder = words[key];
   }
   ignoreKeywords.placeholder = words.ignorePlaceholder;
+  for (const side of ['A', 'B']) {
+    el('paste' + side).setAttribute('aria-label', words.pasteShort + ' ' + side);
+    el('clear' + side).setAttribute('aria-label', words.clearShort + ' ' + side);
+  }
+  el('feedback').setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=list-match&v=' + RELEASE + '&lang=' + code);
+  el('moreApps').setAttribute('aria-label', words.moreAppsAria);
   msgPrefix.value = activePrefix();
   showVersionBadge();
   recompute(false);
@@ -3023,6 +3499,8 @@ el('pasteB').onclick = () => pasteInto('B');
 // Sample / Swap / Clear + Undo
 el('loadSample').onclick = () => {
   const prev = { rawA: state.rawA, rawB: state.rawB, colA: state.colA, colB: state.colB };
+  prev.mode = state.mode;
+  prev.tab = state.tab;
   state.rawA = SAMPLE_LIST_A;
   state.rawB = SAMPLE_LIST_B;
   state.mode = 'smart';
@@ -3069,10 +3547,9 @@ el('clearB').onclick = () => {
 
 toastUndo.onclick = () => {
   if (!undoSnapshot) return;
-  state.rawA = undoSnapshot.rawA;
-  state.rawB = undoSnapshot.rawB;
-  state.colA = undoSnapshot.colA;
-  state.colB = undoSnapshot.colB;
+  for (const [key, change] of Object.entries(undoSnapshot)) {
+    if (state[key] === change.after) state[key] = change.before;
+  }
   undoSnapshot = null;
   syncControlsFromState();
   recompute(true);
@@ -3130,7 +3607,11 @@ el('exportCsv').onclick = () => {
   if (!lastResult || (lastResult.stats.totalA === 0 && lastResult.stats.totalB === 0)) return;
   const words = t();
   const isZh = currentLang().startsWith('zh');
-  const csv = buildResultCsv(lastResult, isZh ? undefined : {
+  const csv = buildResultCsv(lastResult, isZh ? undefined : currentLang() === 'ar' ? {
+    category: 'الفئة', label: 'الاسم', key: 'مفتاح المطابقة',
+    lineA: 'السطر A', rawA: 'النص A', lineB: 'السطر B', rawB: 'النص B',
+    onlyA: 'في A فقط', both: 'متطابق', onlyB: 'في B فقط', dupeA: 'مكرر A', dupeB: 'مكرر B'
+  } : {
     category: 'Category', label: 'Display Name', key: 'Match Key',
     lineA: 'Line A', rawA: 'Raw A', lineB: 'Line B', rawB: 'Raw B',
     onlyA: 'Only in A', both: 'Matched', onlyB: 'Only in B',

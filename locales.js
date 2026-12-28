@@ -624,6 +624,260 @@ for (const [code, partial] of Object.entries(localizedCore)) {
   messages[code] = { ...enBase, ...partial };
 }
 
+const taskLabels = {
+  "en": {
+    "conflictTitle": "Choose which draft to save",
+    "otherTab": "Other tab",
+    "thisTab": "This tab",
+    "storageError": "Not saved. Copy your lists before closing.",
+    "toastSampleLoaded": "Sample lists loaded",
+    "pasteShort": "Paste",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish"
+  },
+  "zh-TW": {
+    "conflictTitle": "另一分頁也有修改，請選擇要保留的草稿",
+    "otherTab": "另一分頁",
+    "thisTab": "目前分頁",
+    "storageError": "無法儲存，請在關閉前複製名單。",
+    "toastSampleLoaded": "已載入台灣團購範例",
+    "pasteShort": "貼上",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "feedback": "回報問題／建議／敲碗"
+  },
+  "zh-CN": {
+    "conflictTitle": "另一标签页也有修改，请选择保留哪份草稿",
+    "otherTab": "另一标签页",
+    "thisTab": "当前标签页",
+    "storageError": "未保存，请在关闭前复制名单。",
+    "toastSampleLoaded": "已加载示例名单",
+    "pasteShort": "粘贴",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "feedback": "反馈问题／建议／许愿"
+  },
+  "ja": {
+    "conflictTitle": "保存する下書きを選択",
+    "otherTab": "別のタブ",
+    "thisTab": "このタブ",
+    "storageError": "未保存です。閉じる前にリストをコピーしてください。",
+    "toastSampleLoaded": "サンプルを読み込みました",
+    "pasteShort": "貼り付け",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "moreAppsAria": "TaiOne の他のアプリを見る（新しいタブで開きます）",
+    "feedback": "不具合報告・ご提案・リクエスト"
+  },
+  "ko": {
+    "conflictTitle": "저장할 초안 선택",
+    "otherTab": "다른 탭",
+    "thisTab": "현재 탭",
+    "storageError": "저장 실패. 닫기 전에 목록을 복사하세요.",
+    "toastSampleLoaded": "예시 목록을 불러왔습니다",
+    "pasteShort": "붙여넣기",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
+  },
+  "es": {
+    "conflictTitle": "Elige el borrador que quieres guardar",
+    "otherTab": "Otra pestaña",
+    "thisTab": "Esta pestaña",
+    "storageError": "No se guardó. Copia las listas antes de cerrar.",
+    "toastSampleLoaded": "Listas de ejemplo cargadas",
+    "pasteShort": "Pegar",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsAria": "Más apps de TaiOne (se abre en una nueva pestaña)",
+    "feedback": "Reportar problema / sugerencia / idea"
+  },
+  "pt": {
+    "conflictTitle": "Escolha o rascunho a salvar",
+    "otherTab": "Outra aba",
+    "thisTab": "Esta aba",
+    "storageError": "Não foi salvo. Copie as listas antes de fechar.",
+    "toastSampleLoaded": "Listas de exemplo carregadas",
+    "pasteShort": "Colar",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em uma nova aba)",
+    "feedback": "Relatar problema / sugestão / ideia"
+  },
+  "fr": {
+    "conflictTitle": "Choisissez la version à enregistrer",
+    "otherTab": "Autre onglet",
+    "thisTab": "Cet onglet",
+    "storageError": "Échec de la sauvegarde. Copiez les listes avant de fermer.",
+    "toastSampleLoaded": "Exemples chargés",
+    "pasteShort": "Coller",
+    "moreApps": "Plus d’apps de TaiOne ↗",
+    "moreAppsAria": "Plus d’apps de TaiOne (s’ouvre dans un nouvel onglet)",
+    "feedback": "Signaler un bug / suggestion / idée"
+  },
+  "de": {
+    "conflictTitle": "Entwurf zum Speichern wählen",
+    "otherTab": "Anderer Tab",
+    "thisTab": "Dieser Tab",
+    "storageError": "Nicht gespeichert. Listen vor dem Schließen kopieren.",
+    "toastSampleLoaded": "Beispiellisten geladen",
+    "pasteShort": "Einfügen",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
+  },
+  "it": {
+    "conflictTitle": "Scegli quale bozza salvare",
+    "otherTab": "Altra scheda",
+    "thisTab": "Questa scheda",
+    "storageError": "Salvataggio non riuscito. Copia gli elenchi prima di chiudere.",
+    "toastSampleLoaded": "Elenchi di esempio caricati",
+    "pasteShort": "Incolla",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "feedback": "Segnala problema / suggerimento / idea"
+  },
+  "ru": {
+    "conflictTitle": "Выберите черновик для сохранения",
+    "otherTab": "Другая вкладка",
+    "thisTab": "Эта вкладка",
+    "storageError": "Не сохранено. Скопируйте списки перед закрытием.",
+    "toastSampleLoaded": "Примеры загружены",
+    "pasteShort": "Вставить",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsAria": "Другие приложения TaiOne (откроется в новой вкладке)",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
+  },
+  "tr": {
+    "conflictTitle": "Kaydedilecek taslağı seçin",
+    "otherTab": "Diğer sekme",
+    "thisTab": "Bu sekme",
+    "storageError": "Kaydedilemedi. Kapatmadan önce listeleri kopyalayın.",
+    "toastSampleLoaded": "Örnek listeler yüklendi",
+    "pasteShort": "Yapıştır",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "moreAppsAria": "TaiOne’un diğer uygulamaları (yeni sekmede açılır)",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
+  },
+  "ar": {
+    "conflictTitle": "اختر المسودة التي تريد حفظها",
+    "otherTab": "علامة التبويب الأخرى",
+    "thisTab": "علامة التبويب الحالية",
+    "storageError": "تعذّر الحفظ. انسخ القائمتين قبل الإغلاق.",
+    "toastSampleLoaded": "تم تحميل القائمتين التجريبيتين",
+    "pasteShort": "لصق",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "moreAppsAria": "المزيد من تطبيقات TaiOne (يُفتح في علامة تبويب جديدة)",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "appSubtitle": "ألصق قائمتي التسجيل والدفع لمعرفة من لم يدفع بعد. تتم المقارنة على جهازك فقط.",
+    "listAPlaceholder": "ألصق قائمة التسجيل، كل اسم في سطر",
+    "listBPlaceholder": "ألصق قائمة الدفع، كل اسم في سطر",
+    "columnSelect": "العمود",
+    "colAuto": "تلقائي",
+    "colPrefix": "عمود",
+    "modeExact": "تطابق السطر حرفيًا",
+    "cleanOptions": "التنظيف والاستبعاد",
+    "optNotes": "حذف الملاحظات مثل ‎+1 وحالة الدفع",
+    "optParens": "تجاهل النص بين قوسين",
+    "ignoreLabel": "استبعاد الأسطر التي تحتوي على الكلمات التالية",
+    "ignorePlaceholder": "افصل الكلمات بفاصلة",
+    "filterPlaceholder": "ابحث بالاسم أو الرمز أو الكلمة",
+    "msgPrefixSummary": "تخصيص مقدمة الرسالة",
+    "prefixOnlyA": "نرجو من الأسماء التالية تأكيد الدفع:",
+    "prefixBoth": "تم تأكيد الأسماء التالية:",
+    "prefixOnlyB": "هذه الأسماء غير موجودة في قائمة التسجيل:",
+    "prefixDupes": "يرجى التحقق من الأسماء المتكررة:",
+    "emptyNoData": "ألصق القائمتين أو حمّل مثالًا.",
+    "emptyOnlyA": "تمت مطابقة كل الأسماء في القائمة A.",
+    "emptyOnlyB": "لا توجد أسماء إضافية في القائمة B.",
+    "emptyBoth": "لا توجد تطابقات بعد.",
+    "emptyDupes": "لا توجد تكرارات.",
+    "emptyFiltered": "لا توجد نتائج مطابقة للبحث.",
+    "toastCopiedLine": "تم نسخ الرسالة",
+    "toastCopiedPlain": "تم نسخ القائمة",
+    "toastNothingCopy": "لا يوجد ما يمكن نسخه",
+    "toastExported": "تم تصدير ملف CSV",
+    "toastCleared": "تم مسح القائمتين",
+    "toastClearedA": "تم مسح القائمة A",
+    "toastClearedB": "تم مسح القائمة B",
+    "toastSwapped": "تم تبديل القائمتين",
+    "toastShareCopied": "تم نسخ الرابط",
+    "toastRestored": "تمت استعادة القائمتين",
+    "toastPastedA": "تم اللصق في القائمة A",
+    "toastPastedB": "تم اللصق في القائمة B",
+    "toastPasteEmpty": "الحافظة فارغة",
+    "toastPasteFallback": "اضغط Ctrl+V أو اضغط مطولًا للصق",
+    "lineTag": "السطر {n}",
+    "linesTag": "الأسطر {s}",
+    "dupWarn": "مكرر",
+    "noKeyWarn": "بيانات ناقصة",
+    "dupeGroupA": "تكرارات القائمة A",
+    "dupeGroupB": "تكرارات القائمة B",
+    "matchPhone": "الهاتف",
+    "matchName": "الاسم",
+    "matchExact": "السطر",
+    "matchAcct5": "آخر 5 أرقام من الحساب",
+    "matchPhone3": "آخر 3 أرقام من الهاتف",
+    "countMsg": "الإجمالي {n}",
+    "countClean": "المفعّل {active}",
+    "invariantText": "القائمة A ‏{a}، المتطابق {m}، المعلّق {oa} · القائمة B ‏{b}، الإضافي {ob}"
+  },
+  "hi": {
+    "conflictTitle": "सहेजने के लिए मसौदा चुनें",
+    "otherTab": "दूसरा टैब",
+    "thisTab": "यह टैब",
+    "storageError": "सहेजा नहीं गया। बंद करने से पहले सूचियाँ कॉपी करें।",
+    "toastSampleLoaded": "उदाहरण सूचियाँ लोड हुईं",
+    "pasteShort": "पेस्ट करें",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "moreAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलेगा)",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
+  },
+  "bn": {
+    "conflictTitle": "কোন খসড়াটি রাখবেন বেছে নিন",
+    "otherTab": "অন্য ট্যাব",
+    "thisTab": "এই ট্যাব",
+    "storageError": "সংরক্ষণ হয়নি। বন্ধ করার আগে তালিকা কপি করুন।",
+    "toastSampleLoaded": "নমুনা তালিকা লোড হয়েছে",
+    "pasteShort": "পেস্ট",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
+    "moreAppsAria": "TaiOne-এর অন্যান্য অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
+  },
+  "id": {
+    "conflictTitle": "Pilih draf yang ingin disimpan",
+    "otherTab": "Tab lain",
+    "thisTab": "Tab ini",
+    "storageError": "Gagal menyimpan. Salin daftar sebelum menutup.",
+    "toastSampleLoaded": "Daftar contoh dimuat",
+    "pasteShort": "Tempel",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "moreAppsAria": "Aplikasi TaiOne lainnya (terbuka di tab baru)",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
+  },
+  "vi": {
+    "conflictTitle": "Chọn bản nháp cần lưu",
+    "otherTab": "Thẻ khác",
+    "thisTab": "Thẻ này",
+    "storageError": "Chưa lưu. Hãy sao chép danh sách trước khi đóng.",
+    "toastSampleLoaded": "Đã tải danh sách mẫu",
+    "pasteShort": "Dán",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
+  },
+  "th": {
+    "conflictTitle": "เลือกฉบับร่างที่จะบันทึก",
+    "otherTab": "แท็บอื่น",
+    "thisTab": "แท็บนี้",
+    "storageError": "บันทึกไม่ได้ โปรดคัดลอกรายการก่อนปิด",
+    "toastSampleLoaded": "โหลดรายการตัวอย่างแล้ว",
+    "pasteShort": "วาง",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsAria": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
+  }
+};
+for (const [code, labels] of Object.entries(taskLabels)) Object.assign(messages[code], labels);
+
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
@@ -641,3 +895,15 @@ function detectLanguage(preferences, language) {
 }
 
 if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+
+const resultPagesLabels = {
+  en: ['Previous', 'Next'], 'zh-TW': ['上一頁', '下一頁'], 'zh-CN': ['上一页', '下一页'],
+  ja: ['前へ', '次へ'], ko: ['이전', '다음'], es: ['Anterior', 'Siguiente'],
+  pt: ['Anterior', 'Seguinte'], fr: ['Précédent', 'Suivant'], de: ['Zurück', 'Weiter'],
+  it: ['Indietro', 'Avanti'], ru: ['Назад', 'Далее'], tr: ['Önceki', 'Sonraki'],
+  ar: ['السابق', 'التالي'], hi: ['पिछला', 'अगला'], bn: ['আগের', 'পরের'],
+  id: ['Sebelumnya', 'Berikutnya'], vi: ['Trước', 'Sau'], th: ['ก่อนหน้า', 'ถัดไป']
+};
+for (const [code, [prevPage, nextPage]] of Object.entries(resultPagesLabels)) {
+  Object.assign(messages[code], { prevPage, nextPage });
+}

@@ -743,7 +743,6 @@ textarea:focus {
   margin-inline: auto;
   width: fit-content;
   max-width: min(92vw, 32rem);
-  display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
@@ -756,7 +755,8 @@ textarea:focus {
   z-index: 20;
   pointer-events: auto;
 }
-.toast:popover-open { display: flex; }
+.toast:not(:popover-open):not(.show) { display: none; }
+.toast:popover-open, .toast.show { display: flex; }
 .toast[hidden] { display: none; }
 .toast-undo {
   min-height: 34px;
@@ -886,3 +886,34 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+.language-row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
+.dialog-footer a { display: flex; align-items: center; min-height: 44px; }
+#conflict textarea { width: 100%; height: 15vh; min-height: 64px; }
+#conflict button { min-height: 44px; margin: 4px 0 16px; }
+.brand-sub { margin-block: 4px 10px; }
+.row-main { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+  .brand-mark { display: none; }
+  .brand-title-row { gap: 0 6px; }
+  .brand-title-row h1 { font-size: 1rem; }
+  .meta-line { font-size: .78rem; }
+  .mini-btn, .toast-undo { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 370px) {
+  .card-head { flex-wrap: wrap; gap: 4px; }
+  .card-title { flex: 1 0 100%; }
+  .card-meta { width: 100%; }
+  .count-pill { margin-inline-end: auto; }
+}
+
+.result-pages:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+}
+.result-pages button { min-height: 44px; max-width: 100%; white-space: normal; }

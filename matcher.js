@@ -222,6 +222,21 @@ function parseIgnoreKeywords(raw) {
 function parseList(rawText, options, sideCol) {
   const opts = { ...DEFAULT_MATCH_OPTIONS, ...options };
   const rawLines = String(rawText || '').split(/\r\n|\n|\r/);
+  // The exact mode is an identity comparison, independent of column
+  // detection, normalisation, keyword exclusion and separator recognition.
+  if (opts.mode === 'exact') {
+    const entries = [];
+    rawLines.forEach((raw, i) => {
+      if (!raw.trim()) return;
+      entries.push({
+        id: entries.length, lineNo: i + 1, raw, display: raw, cleaned: raw,
+        name: '', nameKey: '', phone: '', phone3: '', acct5: '',
+        exactKey: raw, primaryKey: raw
+      });
+    });
+    return { entries, nonEmptyCount: entries.length, ignoredCount: 0,
+      tableInfo: { delimiter: null, columns: 0 } };
+  }
   const tableInfo = detectDelimiter(rawText);
   const colIndex = sideCol !== 'auto' && /^\d+$/.test(String(sideCol)) ? Number(sideCol) : -1;
   const ignoreWords = parseIgnoreKeywords(opts.ignoreKeywords);
@@ -308,7 +323,6 @@ function parseList(rawText, options, sideCol) {
     if (opts.mode === 'name') primaryKey = nameKey;
     else if (opts.mode === 'phone3') primaryKey = phone3;
     else if (opts.mode === 'acct5') primaryKey = acct5;
-    else if (opts.mode === 'exact') primaryKey = exactKey;
     else primaryKey = phone || nameKey || acct5 || exactKey || phone3;
 
     entries.push({
@@ -465,9 +479,20 @@ function reconcileLists(rawA, rawB, options = {}) {
     runRound((a, b) => a.phone3 && b.phone3 && a.phone3 === b.phone3 && (!a.phone || !b.phone || a.phone === b.phone),
       'phone3', a => a.phone3);
   } else {
-    const matchType = opts.mode;
-    runRound((a, b) => Boolean(a.primaryKey && b.primaryKey && a.primaryKey === b.primaryKey),
-      matchType, a => a.primaryKey);
+    // Keep FIFO duplicates in source order without rescanning all of B
+    // for every row when the user pastes a long list.
+    const queues = new Map();
+    for (const item of listB) {
+      if (!item.primaryKey) continue;
+      if (!queues.has(item.primaryKey)) queues.set(item.primaryKey, { rows: [], offset: 0 });
+      queues.get(item.primaryKey).rows.push(item);
+    }
+    for (const item of listA) {
+      const bucket = queues.get(item.primaryKey);
+      if (bucket && bucket.offset < bucket.rows.length) {
+        pair(item, bucket.rows[bucket.offset++], opts.mode, item.primaryKey);
+      }
+    }
   }
 
   const dupesA = findInternalDuplicates(listA, opts.mode);
@@ -547,7 +572,7 @@ function formatLineMessage(tab, items, prefix, options = {}) {
 
 function csvSafeCell(value) {
   let s = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/^(?:[\t\r\n]|\s*[=+\-@])/.test(s)) s = "'" + s;
   return '"' + s.replaceAll('"', '""') + '"';
 }
 
